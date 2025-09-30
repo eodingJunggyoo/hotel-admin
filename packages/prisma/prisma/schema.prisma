@@ -1,0 +1,80 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider      = "prisma-client-js"
+  output        = "../generated/prisma"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+generator zod {
+  provider = "zod-prisma-types"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// Clerk와 동기화되는 사용자 정보
+model User {
+  id      String @id @default(cuid())
+  clerkId String @unique // Clerk User ID
+  email   String @unique
+
+  sites Site[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// 사용자가 생성한 호텔 웹사이트 정보
+model Site {
+  id            String  @id @default(cuid())
+  userId        String
+  name          String // e.g., "Grand Hyatt Seoul"
+  subdomain     String  @unique // e.g., "grandhyattseoul"
+  customDomain  String? // e.g., "www.grandhyattseoul.com"
+  templateId    String // e.g., "signature" or "modern"
+  published     Boolean @default(false)
+
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content SiteContent[]
+  globalSetting GlobalSetting?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+// 사이트의 페이지별 콘텐츠
+model SiteContent {
+  id        String @id @default(cuid())
+  siteId    String
+  pageSlug  String // e.g., "home", "rooms", "contact"
+  content   Json   // Stores all text, image URLs, lists for a given page
+  
+  site      Site   @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  updatedAt DateTime @updatedAt
+
+  @@unique([siteId, pageSlug])
+}
+
+// 사이트의 전역 설정 (헤더, 푸터, 팝업, 스크립트)
+model GlobalSetting {
+  siteId        String  @id @unique
+  headerConfig  Json?   // e.g., { "logoUrl": "...", "navLinks": [...] }
+  footerConfig  Json?   // e.g., { "companyInfo": "..." }
+  popupConfig   Json?   // e.g., { "imageUrl": "...", "isActive": true }
+  scripts       String? // Stores raw HTML/JS snippets like GA tags
+
+  site          Site   @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  updatedAt     DateTime @updatedAt
+}
