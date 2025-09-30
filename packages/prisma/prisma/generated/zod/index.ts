@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { Prisma } from '../../../generated/prisma';
-import Decimal from 'decimal.js';
 
 /////////////////////////////////////////
 // HELPER FUNCTIONS
@@ -50,27 +49,6 @@ export const InputJsonValueSchema: z.ZodType<Prisma.InputJsonValue> = z.lazy(() 
 
 export type InputJsonValueType = z.infer<typeof InputJsonValueSchema>;
 
-// DECIMAL
-//------------------------------------------------------
-
-export const DecimalJsLikeSchema: z.ZodType<Prisma.DecimalJsLike> = z.object({
-  d: z.array(z.number()),
-  e: z.number(),
-  s: z.number(),
-  toFixed: z.function(z.tuple([]), z.string()),
-})
-
-export const DECIMAL_STRING_REGEX = /^(?:-?Infinity|NaN|-?(?:0[bB][01]+(?:\.[01]+)?(?:[pP][-+]?\d+)?|0[oO][0-7]+(?:\.[0-7]+)?(?:[pP][-+]?\d+)?|0[xX][\da-fA-F]+(?:\.[\da-fA-F]+)?(?:[pP][-+]?\d+)?|(?:\d+|\d*\.\d+)(?:[eE][-+]?\d+)?))$/;
-
-export const isValidDecimalInput =
-  (v?: null | string | number | Prisma.DecimalJsLike): v is string | number | Prisma.DecimalJsLike => {
-    if (v === undefined || v === null) return false;
-    return (
-      (typeof v === 'object' && 'd' in v && 'e' in v && 's' in v && 'toFixed' in v) ||
-      (typeof v === 'string' && DECIMAL_STRING_REGEX.test(v)) ||
-      typeof v === 'number'
-    )
-  };
 
 /////////////////////////////////////////
 // ENUMS
@@ -78,40 +56,25 @@ export const isValidDecimalInput =
 
 export const TransactionIsolationLevelSchema = z.enum(['ReadUncommitted','ReadCommitted','RepeatableRead','Serializable']);
 
-export const UserScalarFieldEnumSchema = z.enum(['id','clerkId','email','username','createdAt','updatedAt']);
+export const UserScalarFieldEnumSchema = z.enum(['id','clerkId','email','createdAt','updatedAt']);
 
-export const SubscriptionScalarFieldEnumSchema = z.enum(['id','userId','planId','status','lemonSqueezyId','lemonSubscriptionItemId','lemonCustomerId','lemonOrderId','lemonProductId','lemonVariantId','renewsAt','endsAt','paymentMethod','cardBrand','cardLast4','createdAt','updatedAt']);
+export const SiteScalarFieldEnumSchema = z.enum(['id','userId','name','subdomain','customDomain','templateId','published','createdAt','updatedAt']);
 
-export const PlanScalarFieldEnumSchema = z.enum(['id','title','name','description','content','available','price','lemonSqueezyProductId','lemonSqueezyVariantId','createdAt','updatedAt']);
+export const SiteContentScalarFieldEnumSchema = z.enum(['id','siteId','pageSlug','content','updatedAt']);
 
-export const WebhookEventScalarFieldEnumSchema = z.enum(['id','eventId','eventName','resourceId','processedAt','payload','createdAt']);
-
-export const PaymentHistoryScalarFieldEnumSchema = z.enum(['id','userId','invoiceId','subscriptionId','customerId','userEmail','billingReason','status','statusFormatted','currency','currencyRate','subtotal','discountTotal','tax','taxInclusive','total','refundedAmount','subtotalUsd','discountTotalUsd','taxUsd','totalUsd','refundedAmountUsd','cardBrand','cardLastFour','invoiceUrl','testMode','refundedAt','createdAt','updatedAt']);
+export const GlobalSettingScalarFieldEnumSchema = z.enum(['siteId','headerConfig','footerConfig','popupConfig','scripts','updatedAt']);
 
 export const SortOrderSchema = z.enum(['asc','desc']);
 
-export const NullableJsonNullValueInputSchema = z.enum(['DbNull','JsonNull',]).transform((value) => value === 'JsonNull' ? Prisma.JsonNull : value === 'DbNull' ? Prisma.DbNull : value);
-
 export const JsonNullValueInputSchema = z.enum(['JsonNull',]).transform((value) => (value === 'JsonNull' ? Prisma.JsonNull : value));
+
+export const NullableJsonNullValueInputSchema = z.enum(['DbNull','JsonNull',]).transform((value) => value === 'JsonNull' ? Prisma.JsonNull : value === 'DbNull' ? Prisma.DbNull : value);
 
 export const QueryModeSchema = z.enum(['default','insensitive']);
 
 export const NullsOrderSchema = z.enum(['first','last']);
 
 export const JsonNullValueFilterSchema = z.enum(['DbNull','JsonNull','AnyNull',]).transform((value) => value === 'JsonNull' ? Prisma.JsonNull : value === 'DbNull' ? Prisma.JsonNull : value === 'AnyNull' ? Prisma.AnyNull : value);
-
-export const SubscriptionStatusSchema = z.enum(['ACTIVE','CANCELLED','EXPIRED','UNPAID','PAST_DUE']);
-
-export type SubscriptionStatusType = `${z.infer<typeof SubscriptionStatusSchema>}`
-
-export const SubscriptionPaymentMethodSchema = z.enum(['CARD','BANK_TRANSFER','PAYPAL']);
-
-export type SubscriptionPaymentMethodType = `${z.infer<typeof SubscriptionPaymentMethodSchema>}`
-
-export const PaymentStatusSchema = z.enum(['SUCCESS','FAILED','REFUNDED','PENDING']);
-
-export type PaymentStatusType = `${z.infer<typeof PaymentStatusSchema>}`
-
 /////////////////////////////////////////
 // MODELS
 /////////////////////////////////////////
@@ -121,10 +84,9 @@ export type PaymentStatusType = `${z.infer<typeof PaymentStatusSchema>}`
 /////////////////////////////////////////
 
 export const UserSchema = z.object({
-  id: z.string(),
+  id: z.string().cuid(),
   clerkId: z.string(),
   email: z.string(),
-  username: z.string().nullable(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
 })
@@ -132,104 +94,51 @@ export const UserSchema = z.object({
 export type User = z.infer<typeof UserSchema>
 
 /////////////////////////////////////////
-// SUBSCRIPTION SCHEMA
+// SITE SCHEMA
 /////////////////////////////////////////
 
-export const SubscriptionSchema = z.object({
-  status: SubscriptionStatusSchema,
-  paymentMethod: SubscriptionPaymentMethodSchema,
-  id: z.string(),
+export const SiteSchema = z.object({
+  id: z.string().cuid(),
   userId: z.string(),
-  planId: z.string(),
-  lemonSqueezyId: z.string(),
-  lemonSubscriptionItemId: z.string().nullable(),
-  lemonCustomerId: z.string(),
-  lemonOrderId: z.string(),
-  lemonProductId: z.string(),
-  lemonVariantId: z.string(),
-  renewsAt: z.coerce.date().nullable(),
-  endsAt: z.coerce.date().nullable(),
-  cardBrand: z.string().nullable(),
-  cardLast4: z.string().nullable(),
-  createdAt: z.coerce.date(),
-  updatedAt: z.coerce.date(),
-})
-
-export type Subscription = z.infer<typeof SubscriptionSchema>
-
-/////////////////////////////////////////
-// PLAN SCHEMA
-/////////////////////////////////////////
-
-export const PlanSchema = z.object({
-  id: z.string(),
-  title: z.string(),
   name: z.string(),
-  description: z.string().nullable(),
-  content: JsonValueSchema.nullable(),
-  available: z.boolean(),
-  price: z.instanceof(Prisma.Decimal, { message: "Field 'price' must be a Decimal. Location: ['Models', 'Plan']"}),
-  lemonSqueezyProductId: z.string(),
-  lemonSqueezyVariantId: z.string(),
+  subdomain: z.string(),
+  customDomain: z.string().nullable(),
+  templateId: z.string(),
+  published: z.boolean(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
 })
 
-export type Plan = z.infer<typeof PlanSchema>
+export type Site = z.infer<typeof SiteSchema>
 
 /////////////////////////////////////////
-// WEBHOOK EVENT SCHEMA
+// SITE CONTENT SCHEMA
 /////////////////////////////////////////
 
-export const WebhookEventSchema = z.object({
-  id: z.string(),
-  eventId: z.string(),
-  eventName: z.string(),
-  resourceId: z.string(),
-  processedAt: z.coerce.date(),
-  payload: JsonValueSchema,
-  createdAt: z.coerce.date(),
-})
-
-export type WebhookEvent = z.infer<typeof WebhookEventSchema>
-
-/////////////////////////////////////////
-// PAYMENT HISTORY SCHEMA
-/////////////////////////////////////////
-
-export const PaymentHistorySchema = z.object({
-  status: PaymentStatusSchema,
-  id: z.string(),
-  userId: z.string(),
-  invoiceId: z.string(),
-  subscriptionId: z.string(),
-  customerId: z.string(),
-  userEmail: z.string(),
-  billingReason: z.string(),
-  statusFormatted: z.string(),
-  currency: z.string(),
-  currencyRate: z.string(),
-  subtotal: z.number().int(),
-  discountTotal: z.number().int(),
-  tax: z.number().int(),
-  taxInclusive: z.boolean(),
-  total: z.number().int(),
-  refundedAmount: z.number().int(),
-  subtotalUsd: z.number().int(),
-  discountTotalUsd: z.number().int(),
-  taxUsd: z.number().int(),
-  totalUsd: z.number().int(),
-  refundedAmountUsd: z.number().int(),
-  cardBrand: z.string().nullable(),
-  cardLastFour: z.string().nullable(),
-  invoiceUrl: z.string().nullable(),
-  testMode: z.boolean(),
-  refundedAt: z.coerce.date().nullable(),
-  createdAt: z.coerce.date(),
+export const SiteContentSchema = z.object({
+  id: z.string().cuid(),
+  siteId: z.string(),
+  pageSlug: z.string(),
+  content: JsonValueSchema,
   updatedAt: z.coerce.date(),
 })
 
-export type PaymentHistory = z.infer<typeof PaymentHistorySchema>
+export type SiteContent = z.infer<typeof SiteContentSchema>
+
+/////////////////////////////////////////
+// GLOBAL SETTING SCHEMA
+/////////////////////////////////////////
+
+export const GlobalSettingSchema = z.object({
+  siteId: z.string(),
+  headerConfig: JsonValueSchema.nullable(),
+  footerConfig: JsonValueSchema.nullable(),
+  popupConfig: JsonValueSchema.nullable(),
+  scripts: z.string().nullable(),
+  updatedAt: z.coerce.date(),
+})
+
+export type GlobalSetting = z.infer<typeof GlobalSettingSchema>
 
 /////////////////////////////////////////
 // SELECT & INCLUDE
@@ -239,8 +148,7 @@ export type PaymentHistory = z.infer<typeof PaymentHistorySchema>
 //------------------------------------------------------
 
 export const UserIncludeSchema: z.ZodType<Prisma.UserInclude> = z.object({
-  subscription: z.union([z.boolean(),z.lazy(() => SubscriptionArgsSchema)]).optional(),
-  paymentHistories: z.union([z.boolean(),z.lazy(() => PaymentHistoryFindManyArgsSchema)]).optional(),
+  sites: z.union([z.boolean(),z.lazy(() => SiteFindManyArgsSchema)]).optional(),
   _count: z.union([z.boolean(),z.lazy(() => UserCountOutputTypeArgsSchema)]).optional(),
 }).strict()
 
@@ -254,149 +162,99 @@ export const UserCountOutputTypeArgsSchema: z.ZodType<Prisma.UserCountOutputType
 }).strict();
 
 export const UserCountOutputTypeSelectSchema: z.ZodType<Prisma.UserCountOutputTypeSelect> = z.object({
-  paymentHistories: z.boolean().optional(),
+  sites: z.boolean().optional(),
 }).strict();
 
 export const UserSelectSchema: z.ZodType<Prisma.UserSelect> = z.object({
   id: z.boolean().optional(),
   clerkId: z.boolean().optional(),
   email: z.boolean().optional(),
-  username: z.boolean().optional(),
   createdAt: z.boolean().optional(),
   updatedAt: z.boolean().optional(),
-  subscription: z.union([z.boolean(),z.lazy(() => SubscriptionArgsSchema)]).optional(),
-  paymentHistories: z.union([z.boolean(),z.lazy(() => PaymentHistoryFindManyArgsSchema)]).optional(),
+  sites: z.union([z.boolean(),z.lazy(() => SiteFindManyArgsSchema)]).optional(),
   _count: z.union([z.boolean(),z.lazy(() => UserCountOutputTypeArgsSchema)]).optional(),
 }).strict()
 
-// SUBSCRIPTION
+// SITE
 //------------------------------------------------------
 
-export const SubscriptionIncludeSchema: z.ZodType<Prisma.SubscriptionInclude> = z.object({
+export const SiteIncludeSchema: z.ZodType<Prisma.SiteInclude> = z.object({
   user: z.union([z.boolean(),z.lazy(() => UserArgsSchema)]).optional(),
-  plan: z.union([z.boolean(),z.lazy(() => PlanArgsSchema)]).optional(),
+  content: z.union([z.boolean(),z.lazy(() => SiteContentFindManyArgsSchema)]).optional(),
+  globalSetting: z.union([z.boolean(),z.lazy(() => GlobalSettingArgsSchema)]).optional(),
+  _count: z.union([z.boolean(),z.lazy(() => SiteCountOutputTypeArgsSchema)]).optional(),
 }).strict()
 
-export const SubscriptionArgsSchema: z.ZodType<Prisma.SubscriptionDefaultArgs> = z.object({
-  select: z.lazy(() => SubscriptionSelectSchema).optional(),
-  include: z.lazy(() => SubscriptionIncludeSchema).optional(),
+export const SiteArgsSchema: z.ZodType<Prisma.SiteDefaultArgs> = z.object({
+  select: z.lazy(() => SiteSelectSchema).optional(),
+  include: z.lazy(() => SiteIncludeSchema).optional(),
 }).strict();
 
-export const SubscriptionSelectSchema: z.ZodType<Prisma.SubscriptionSelect> = z.object({
-  id: z.boolean().optional(),
-  userId: z.boolean().optional(),
-  planId: z.boolean().optional(),
-  status: z.boolean().optional(),
-  lemonSqueezyId: z.boolean().optional(),
-  lemonSubscriptionItemId: z.boolean().optional(),
-  lemonCustomerId: z.boolean().optional(),
-  lemonOrderId: z.boolean().optional(),
-  lemonProductId: z.boolean().optional(),
-  lemonVariantId: z.boolean().optional(),
-  renewsAt: z.boolean().optional(),
-  endsAt: z.boolean().optional(),
-  paymentMethod: z.boolean().optional(),
-  cardBrand: z.boolean().optional(),
-  cardLast4: z.boolean().optional(),
-  createdAt: z.boolean().optional(),
-  updatedAt: z.boolean().optional(),
-  user: z.union([z.boolean(),z.lazy(() => UserArgsSchema)]).optional(),
-  plan: z.union([z.boolean(),z.lazy(() => PlanArgsSchema)]).optional(),
-}).strict()
-
-// PLAN
-//------------------------------------------------------
-
-export const PlanIncludeSchema: z.ZodType<Prisma.PlanInclude> = z.object({
-  subscriptions: z.union([z.boolean(),z.lazy(() => SubscriptionFindManyArgsSchema)]).optional(),
-  _count: z.union([z.boolean(),z.lazy(() => PlanCountOutputTypeArgsSchema)]).optional(),
-}).strict()
-
-export const PlanArgsSchema: z.ZodType<Prisma.PlanDefaultArgs> = z.object({
-  select: z.lazy(() => PlanSelectSchema).optional(),
-  include: z.lazy(() => PlanIncludeSchema).optional(),
+export const SiteCountOutputTypeArgsSchema: z.ZodType<Prisma.SiteCountOutputTypeDefaultArgs> = z.object({
+  select: z.lazy(() => SiteCountOutputTypeSelectSchema).nullish(),
 }).strict();
 
-export const PlanCountOutputTypeArgsSchema: z.ZodType<Prisma.PlanCountOutputTypeDefaultArgs> = z.object({
-  select: z.lazy(() => PlanCountOutputTypeSelectSchema).nullish(),
-}).strict();
-
-export const PlanCountOutputTypeSelectSchema: z.ZodType<Prisma.PlanCountOutputTypeSelect> = z.object({
-  subscriptions: z.boolean().optional(),
-}).strict();
-
-export const PlanSelectSchema: z.ZodType<Prisma.PlanSelect> = z.object({
-  id: z.boolean().optional(),
-  title: z.boolean().optional(),
-  name: z.boolean().optional(),
-  description: z.boolean().optional(),
+export const SiteCountOutputTypeSelectSchema: z.ZodType<Prisma.SiteCountOutputTypeSelect> = z.object({
   content: z.boolean().optional(),
-  available: z.boolean().optional(),
-  price: z.boolean().optional(),
-  lemonSqueezyProductId: z.boolean().optional(),
-  lemonSqueezyVariantId: z.boolean().optional(),
-  createdAt: z.boolean().optional(),
-  updatedAt: z.boolean().optional(),
-  subscriptions: z.union([z.boolean(),z.lazy(() => SubscriptionFindManyArgsSchema)]).optional(),
-  _count: z.union([z.boolean(),z.lazy(() => PlanCountOutputTypeArgsSchema)]).optional(),
-}).strict()
-
-// WEBHOOK EVENT
-//------------------------------------------------------
-
-export const WebhookEventSelectSchema: z.ZodType<Prisma.WebhookEventSelect> = z.object({
-  id: z.boolean().optional(),
-  eventId: z.boolean().optional(),
-  eventName: z.boolean().optional(),
-  resourceId: z.boolean().optional(),
-  processedAt: z.boolean().optional(),
-  payload: z.boolean().optional(),
-  createdAt: z.boolean().optional(),
-}).strict()
-
-// PAYMENT HISTORY
-//------------------------------------------------------
-
-export const PaymentHistoryIncludeSchema: z.ZodType<Prisma.PaymentHistoryInclude> = z.object({
-  user: z.union([z.boolean(),z.lazy(() => UserArgsSchema)]).optional(),
-}).strict()
-
-export const PaymentHistoryArgsSchema: z.ZodType<Prisma.PaymentHistoryDefaultArgs> = z.object({
-  select: z.lazy(() => PaymentHistorySelectSchema).optional(),
-  include: z.lazy(() => PaymentHistoryIncludeSchema).optional(),
 }).strict();
 
-export const PaymentHistorySelectSchema: z.ZodType<Prisma.PaymentHistorySelect> = z.object({
+export const SiteSelectSchema: z.ZodType<Prisma.SiteSelect> = z.object({
   id: z.boolean().optional(),
   userId: z.boolean().optional(),
-  invoiceId: z.boolean().optional(),
-  subscriptionId: z.boolean().optional(),
-  customerId: z.boolean().optional(),
-  userEmail: z.boolean().optional(),
-  billingReason: z.boolean().optional(),
-  status: z.boolean().optional(),
-  statusFormatted: z.boolean().optional(),
-  currency: z.boolean().optional(),
-  currencyRate: z.boolean().optional(),
-  subtotal: z.boolean().optional(),
-  discountTotal: z.boolean().optional(),
-  tax: z.boolean().optional(),
-  taxInclusive: z.boolean().optional(),
-  total: z.boolean().optional(),
-  refundedAmount: z.boolean().optional(),
-  subtotalUsd: z.boolean().optional(),
-  discountTotalUsd: z.boolean().optional(),
-  taxUsd: z.boolean().optional(),
-  totalUsd: z.boolean().optional(),
-  refundedAmountUsd: z.boolean().optional(),
-  cardBrand: z.boolean().optional(),
-  cardLastFour: z.boolean().optional(),
-  invoiceUrl: z.boolean().optional(),
-  testMode: z.boolean().optional(),
-  refundedAt: z.boolean().optional(),
+  name: z.boolean().optional(),
+  subdomain: z.boolean().optional(),
+  customDomain: z.boolean().optional(),
+  templateId: z.boolean().optional(),
+  published: z.boolean().optional(),
   createdAt: z.boolean().optional(),
   updatedAt: z.boolean().optional(),
   user: z.union([z.boolean(),z.lazy(() => UserArgsSchema)]).optional(),
+  content: z.union([z.boolean(),z.lazy(() => SiteContentFindManyArgsSchema)]).optional(),
+  globalSetting: z.union([z.boolean(),z.lazy(() => GlobalSettingArgsSchema)]).optional(),
+  _count: z.union([z.boolean(),z.lazy(() => SiteCountOutputTypeArgsSchema)]).optional(),
+}).strict()
+
+// SITE CONTENT
+//------------------------------------------------------
+
+export const SiteContentIncludeSchema: z.ZodType<Prisma.SiteContentInclude> = z.object({
+  site: z.union([z.boolean(),z.lazy(() => SiteArgsSchema)]).optional(),
+}).strict()
+
+export const SiteContentArgsSchema: z.ZodType<Prisma.SiteContentDefaultArgs> = z.object({
+  select: z.lazy(() => SiteContentSelectSchema).optional(),
+  include: z.lazy(() => SiteContentIncludeSchema).optional(),
+}).strict();
+
+export const SiteContentSelectSchema: z.ZodType<Prisma.SiteContentSelect> = z.object({
+  id: z.boolean().optional(),
+  siteId: z.boolean().optional(),
+  pageSlug: z.boolean().optional(),
+  content: z.boolean().optional(),
+  updatedAt: z.boolean().optional(),
+  site: z.union([z.boolean(),z.lazy(() => SiteArgsSchema)]).optional(),
+}).strict()
+
+// GLOBAL SETTING
+//------------------------------------------------------
+
+export const GlobalSettingIncludeSchema: z.ZodType<Prisma.GlobalSettingInclude> = z.object({
+  site: z.union([z.boolean(),z.lazy(() => SiteArgsSchema)]).optional(),
+}).strict()
+
+export const GlobalSettingArgsSchema: z.ZodType<Prisma.GlobalSettingDefaultArgs> = z.object({
+  select: z.lazy(() => GlobalSettingSelectSchema).optional(),
+  include: z.lazy(() => GlobalSettingIncludeSchema).optional(),
+}).strict();
+
+export const GlobalSettingSelectSchema: z.ZodType<Prisma.GlobalSettingSelect> = z.object({
+  siteId: z.boolean().optional(),
+  headerConfig: z.boolean().optional(),
+  footerConfig: z.boolean().optional(),
+  popupConfig: z.boolean().optional(),
+  scripts: z.boolean().optional(),
+  updatedAt: z.boolean().optional(),
+  site: z.union([z.boolean(),z.lazy(() => SiteArgsSchema)]).optional(),
 }).strict()
 
 
@@ -411,40 +269,36 @@ export const UserWhereInputSchema: z.ZodType<Prisma.UserWhereInput> = z.object({
   id: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
   clerkId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
   email: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  username: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
   createdAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
   updatedAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
-  subscription: z.union([ z.lazy(() => SubscriptionNullableScalarRelationFilterSchema),z.lazy(() => SubscriptionWhereInputSchema) ]).optional().nullable(),
-  paymentHistories: z.lazy(() => PaymentHistoryListRelationFilterSchema).optional()
+  sites: z.lazy(() => SiteListRelationFilterSchema).optional()
 }).strict();
 
 export const UserOrderByWithRelationInputSchema: z.ZodType<Prisma.UserOrderByWithRelationInput> = z.object({
   id: z.lazy(() => SortOrderSchema).optional(),
   clerkId: z.lazy(() => SortOrderSchema).optional(),
   email: z.lazy(() => SortOrderSchema).optional(),
-  username: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
   createdAt: z.lazy(() => SortOrderSchema).optional(),
   updatedAt: z.lazy(() => SortOrderSchema).optional(),
-  subscription: z.lazy(() => SubscriptionOrderByWithRelationInputSchema).optional(),
-  paymentHistories: z.lazy(() => PaymentHistoryOrderByRelationAggregateInputSchema).optional()
+  sites: z.lazy(() => SiteOrderByRelationAggregateInputSchema).optional()
 }).strict();
 
 export const UserWhereUniqueInputSchema: z.ZodType<Prisma.UserWhereUniqueInput> = z.union([
   z.object({
-    id: z.string(),
+    id: z.string().cuid(),
     clerkId: z.string(),
     email: z.string()
   }),
   z.object({
-    id: z.string(),
+    id: z.string().cuid(),
     clerkId: z.string(),
   }),
   z.object({
-    id: z.string(),
+    id: z.string().cuid(),
     email: z.string(),
   }),
   z.object({
-    id: z.string(),
+    id: z.string().cuid(),
   }),
   z.object({
     clerkId: z.string(),
@@ -458,24 +312,21 @@ export const UserWhereUniqueInputSchema: z.ZodType<Prisma.UserWhereUniqueInput> 
   }),
 ])
 .and(z.object({
-  id: z.string().optional(),
+  id: z.string().cuid().optional(),
   clerkId: z.string().optional(),
   email: z.string().optional(),
   AND: z.union([ z.lazy(() => UserWhereInputSchema),z.lazy(() => UserWhereInputSchema).array() ]).optional(),
   OR: z.lazy(() => UserWhereInputSchema).array().optional(),
   NOT: z.union([ z.lazy(() => UserWhereInputSchema),z.lazy(() => UserWhereInputSchema).array() ]).optional(),
-  username: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
   createdAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
   updatedAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
-  subscription: z.union([ z.lazy(() => SubscriptionNullableScalarRelationFilterSchema),z.lazy(() => SubscriptionWhereInputSchema) ]).optional().nullable(),
-  paymentHistories: z.lazy(() => PaymentHistoryListRelationFilterSchema).optional()
+  sites: z.lazy(() => SiteListRelationFilterSchema).optional()
 }).strict());
 
 export const UserOrderByWithAggregationInputSchema: z.ZodType<Prisma.UserOrderByWithAggregationInput> = z.object({
   id: z.lazy(() => SortOrderSchema).optional(),
   clerkId: z.lazy(() => SortOrderSchema).optional(),
   email: z.lazy(() => SortOrderSchema).optional(),
-  username: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
   createdAt: z.lazy(() => SortOrderSchema).optional(),
   updatedAt: z.lazy(() => SortOrderSchema).optional(),
   _count: z.lazy(() => UserCountOrderByAggregateInputSchema).optional(),
@@ -490,1147 +341,499 @@ export const UserScalarWhereWithAggregatesInputSchema: z.ZodType<Prisma.UserScal
   id: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
   clerkId: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
   email: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  username: z.union([ z.lazy(() => StringNullableWithAggregatesFilterSchema),z.string() ]).optional().nullable(),
   createdAt: z.union([ z.lazy(() => DateTimeWithAggregatesFilterSchema),z.coerce.date() ]).optional(),
   updatedAt: z.union([ z.lazy(() => DateTimeWithAggregatesFilterSchema),z.coerce.date() ]).optional(),
 }).strict();
 
-export const SubscriptionWhereInputSchema: z.ZodType<Prisma.SubscriptionWhereInput> = z.object({
-  AND: z.union([ z.lazy(() => SubscriptionWhereInputSchema),z.lazy(() => SubscriptionWhereInputSchema).array() ]).optional(),
-  OR: z.lazy(() => SubscriptionWhereInputSchema).array().optional(),
-  NOT: z.union([ z.lazy(() => SubscriptionWhereInputSchema),z.lazy(() => SubscriptionWhereInputSchema).array() ]).optional(),
+export const SiteWhereInputSchema: z.ZodType<Prisma.SiteWhereInput> = z.object({
+  AND: z.union([ z.lazy(() => SiteWhereInputSchema),z.lazy(() => SiteWhereInputSchema).array() ]).optional(),
+  OR: z.lazy(() => SiteWhereInputSchema).array().optional(),
+  NOT: z.union([ z.lazy(() => SiteWhereInputSchema),z.lazy(() => SiteWhereInputSchema).array() ]).optional(),
   id: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
   userId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  planId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  status: z.union([ z.lazy(() => EnumSubscriptionStatusFilterSchema),z.lazy(() => SubscriptionStatusSchema) ]).optional(),
-  lemonSqueezyId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  lemonSubscriptionItemId: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
-  lemonCustomerId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  lemonOrderId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  lemonProductId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  lemonVariantId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  renewsAt: z.union([ z.lazy(() => DateTimeNullableFilterSchema),z.coerce.date() ]).optional().nullable(),
-  endsAt: z.union([ z.lazy(() => DateTimeNullableFilterSchema),z.coerce.date() ]).optional().nullable(),
-  paymentMethod: z.union([ z.lazy(() => EnumSubscriptionPaymentMethodFilterSchema),z.lazy(() => SubscriptionPaymentMethodSchema) ]).optional(),
-  cardBrand: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
-  cardLast4: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
+  name: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
+  subdomain: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
+  customDomain: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
+  templateId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
+  published: z.union([ z.lazy(() => BoolFilterSchema),z.boolean() ]).optional(),
   createdAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
   updatedAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
   user: z.union([ z.lazy(() => UserScalarRelationFilterSchema),z.lazy(() => UserWhereInputSchema) ]).optional(),
-  plan: z.union([ z.lazy(() => PlanScalarRelationFilterSchema),z.lazy(() => PlanWhereInputSchema) ]).optional(),
+  content: z.lazy(() => SiteContentListRelationFilterSchema).optional(),
+  globalSetting: z.union([ z.lazy(() => GlobalSettingNullableScalarRelationFilterSchema),z.lazy(() => GlobalSettingWhereInputSchema) ]).optional().nullable(),
 }).strict();
 
-export const SubscriptionOrderByWithRelationInputSchema: z.ZodType<Prisma.SubscriptionOrderByWithRelationInput> = z.object({
+export const SiteOrderByWithRelationInputSchema: z.ZodType<Prisma.SiteOrderByWithRelationInput> = z.object({
   id: z.lazy(() => SortOrderSchema).optional(),
   userId: z.lazy(() => SortOrderSchema).optional(),
-  planId: z.lazy(() => SortOrderSchema).optional(),
-  status: z.lazy(() => SortOrderSchema).optional(),
-  lemonSqueezyId: z.lazy(() => SortOrderSchema).optional(),
-  lemonSubscriptionItemId: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
-  lemonCustomerId: z.lazy(() => SortOrderSchema).optional(),
-  lemonOrderId: z.lazy(() => SortOrderSchema).optional(),
-  lemonProductId: z.lazy(() => SortOrderSchema).optional(),
-  lemonVariantId: z.lazy(() => SortOrderSchema).optional(),
-  renewsAt: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
-  endsAt: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
-  paymentMethod: z.lazy(() => SortOrderSchema).optional(),
-  cardBrand: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
-  cardLast4: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
+  name: z.lazy(() => SortOrderSchema).optional(),
+  subdomain: z.lazy(() => SortOrderSchema).optional(),
+  customDomain: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
+  templateId: z.lazy(() => SortOrderSchema).optional(),
+  published: z.lazy(() => SortOrderSchema).optional(),
   createdAt: z.lazy(() => SortOrderSchema).optional(),
   updatedAt: z.lazy(() => SortOrderSchema).optional(),
   user: z.lazy(() => UserOrderByWithRelationInputSchema).optional(),
-  plan: z.lazy(() => PlanOrderByWithRelationInputSchema).optional()
+  content: z.lazy(() => SiteContentOrderByRelationAggregateInputSchema).optional(),
+  globalSetting: z.lazy(() => GlobalSettingOrderByWithRelationInputSchema).optional()
 }).strict();
 
-export const SubscriptionWhereUniqueInputSchema: z.ZodType<Prisma.SubscriptionWhereUniqueInput> = z.union([
+export const SiteWhereUniqueInputSchema: z.ZodType<Prisma.SiteWhereUniqueInput> = z.union([
   z.object({
-    id: z.string(),
-    userId: z.string(),
-    lemonSqueezyId: z.string(),
-    lemonOrderId: z.string()
+    id: z.string().cuid(),
+    subdomain: z.string()
   }),
   z.object({
-    id: z.string(),
-    userId: z.string(),
-    lemonSqueezyId: z.string(),
+    id: z.string().cuid(),
   }),
   z.object({
-    id: z.string(),
-    userId: z.string(),
-    lemonOrderId: z.string(),
-  }),
-  z.object({
-    id: z.string(),
-    userId: z.string(),
-  }),
-  z.object({
-    id: z.string(),
-    lemonSqueezyId: z.string(),
-    lemonOrderId: z.string(),
-  }),
-  z.object({
-    id: z.string(),
-    lemonSqueezyId: z.string(),
-  }),
-  z.object({
-    id: z.string(),
-    lemonOrderId: z.string(),
-  }),
-  z.object({
-    id: z.string(),
-  }),
-  z.object({
-    userId: z.string(),
-    lemonSqueezyId: z.string(),
-    lemonOrderId: z.string(),
-  }),
-  z.object({
-    userId: z.string(),
-    lemonSqueezyId: z.string(),
-  }),
-  z.object({
-    userId: z.string(),
-    lemonOrderId: z.string(),
-  }),
-  z.object({
-    userId: z.string(),
-  }),
-  z.object({
-    lemonSqueezyId: z.string(),
-    lemonOrderId: z.string(),
-  }),
-  z.object({
-    lemonSqueezyId: z.string(),
-  }),
-  z.object({
-    lemonOrderId: z.string(),
+    subdomain: z.string(),
   }),
 ])
 .and(z.object({
-  id: z.string().optional(),
-  userId: z.string().optional(),
-  lemonSqueezyId: z.string().optional(),
-  lemonOrderId: z.string().optional(),
-  AND: z.union([ z.lazy(() => SubscriptionWhereInputSchema),z.lazy(() => SubscriptionWhereInputSchema).array() ]).optional(),
-  OR: z.lazy(() => SubscriptionWhereInputSchema).array().optional(),
-  NOT: z.union([ z.lazy(() => SubscriptionWhereInputSchema),z.lazy(() => SubscriptionWhereInputSchema).array() ]).optional(),
-  planId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  status: z.union([ z.lazy(() => EnumSubscriptionStatusFilterSchema),z.lazy(() => SubscriptionStatusSchema) ]).optional(),
-  lemonSubscriptionItemId: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
-  lemonCustomerId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  lemonProductId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  lemonVariantId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  renewsAt: z.union([ z.lazy(() => DateTimeNullableFilterSchema),z.coerce.date() ]).optional().nullable(),
-  endsAt: z.union([ z.lazy(() => DateTimeNullableFilterSchema),z.coerce.date() ]).optional().nullable(),
-  paymentMethod: z.union([ z.lazy(() => EnumSubscriptionPaymentMethodFilterSchema),z.lazy(() => SubscriptionPaymentMethodSchema) ]).optional(),
-  cardBrand: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
-  cardLast4: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
+  id: z.string().cuid().optional(),
+  subdomain: z.string().optional(),
+  AND: z.union([ z.lazy(() => SiteWhereInputSchema),z.lazy(() => SiteWhereInputSchema).array() ]).optional(),
+  OR: z.lazy(() => SiteWhereInputSchema).array().optional(),
+  NOT: z.union([ z.lazy(() => SiteWhereInputSchema),z.lazy(() => SiteWhereInputSchema).array() ]).optional(),
+  userId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
+  name: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
+  customDomain: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
+  templateId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
+  published: z.union([ z.lazy(() => BoolFilterSchema),z.boolean() ]).optional(),
   createdAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
   updatedAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
   user: z.union([ z.lazy(() => UserScalarRelationFilterSchema),z.lazy(() => UserWhereInputSchema) ]).optional(),
-  plan: z.union([ z.lazy(() => PlanScalarRelationFilterSchema),z.lazy(() => PlanWhereInputSchema) ]).optional(),
+  content: z.lazy(() => SiteContentListRelationFilterSchema).optional(),
+  globalSetting: z.union([ z.lazy(() => GlobalSettingNullableScalarRelationFilterSchema),z.lazy(() => GlobalSettingWhereInputSchema) ]).optional().nullable(),
 }).strict());
 
-export const SubscriptionOrderByWithAggregationInputSchema: z.ZodType<Prisma.SubscriptionOrderByWithAggregationInput> = z.object({
+export const SiteOrderByWithAggregationInputSchema: z.ZodType<Prisma.SiteOrderByWithAggregationInput> = z.object({
   id: z.lazy(() => SortOrderSchema).optional(),
   userId: z.lazy(() => SortOrderSchema).optional(),
-  planId: z.lazy(() => SortOrderSchema).optional(),
-  status: z.lazy(() => SortOrderSchema).optional(),
-  lemonSqueezyId: z.lazy(() => SortOrderSchema).optional(),
-  lemonSubscriptionItemId: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
-  lemonCustomerId: z.lazy(() => SortOrderSchema).optional(),
-  lemonOrderId: z.lazy(() => SortOrderSchema).optional(),
-  lemonProductId: z.lazy(() => SortOrderSchema).optional(),
-  lemonVariantId: z.lazy(() => SortOrderSchema).optional(),
-  renewsAt: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
-  endsAt: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
-  paymentMethod: z.lazy(() => SortOrderSchema).optional(),
-  cardBrand: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
-  cardLast4: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
+  name: z.lazy(() => SortOrderSchema).optional(),
+  subdomain: z.lazy(() => SortOrderSchema).optional(),
+  customDomain: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
+  templateId: z.lazy(() => SortOrderSchema).optional(),
+  published: z.lazy(() => SortOrderSchema).optional(),
   createdAt: z.lazy(() => SortOrderSchema).optional(),
   updatedAt: z.lazy(() => SortOrderSchema).optional(),
-  _count: z.lazy(() => SubscriptionCountOrderByAggregateInputSchema).optional(),
-  _max: z.lazy(() => SubscriptionMaxOrderByAggregateInputSchema).optional(),
-  _min: z.lazy(() => SubscriptionMinOrderByAggregateInputSchema).optional()
+  _count: z.lazy(() => SiteCountOrderByAggregateInputSchema).optional(),
+  _max: z.lazy(() => SiteMaxOrderByAggregateInputSchema).optional(),
+  _min: z.lazy(() => SiteMinOrderByAggregateInputSchema).optional()
 }).strict();
 
-export const SubscriptionScalarWhereWithAggregatesInputSchema: z.ZodType<Prisma.SubscriptionScalarWhereWithAggregatesInput> = z.object({
-  AND: z.union([ z.lazy(() => SubscriptionScalarWhereWithAggregatesInputSchema),z.lazy(() => SubscriptionScalarWhereWithAggregatesInputSchema).array() ]).optional(),
-  OR: z.lazy(() => SubscriptionScalarWhereWithAggregatesInputSchema).array().optional(),
-  NOT: z.union([ z.lazy(() => SubscriptionScalarWhereWithAggregatesInputSchema),z.lazy(() => SubscriptionScalarWhereWithAggregatesInputSchema).array() ]).optional(),
+export const SiteScalarWhereWithAggregatesInputSchema: z.ZodType<Prisma.SiteScalarWhereWithAggregatesInput> = z.object({
+  AND: z.union([ z.lazy(() => SiteScalarWhereWithAggregatesInputSchema),z.lazy(() => SiteScalarWhereWithAggregatesInputSchema).array() ]).optional(),
+  OR: z.lazy(() => SiteScalarWhereWithAggregatesInputSchema).array().optional(),
+  NOT: z.union([ z.lazy(() => SiteScalarWhereWithAggregatesInputSchema),z.lazy(() => SiteScalarWhereWithAggregatesInputSchema).array() ]).optional(),
   id: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
   userId: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  planId: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  status: z.union([ z.lazy(() => EnumSubscriptionStatusWithAggregatesFilterSchema),z.lazy(() => SubscriptionStatusSchema) ]).optional(),
-  lemonSqueezyId: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  lemonSubscriptionItemId: z.union([ z.lazy(() => StringNullableWithAggregatesFilterSchema),z.string() ]).optional().nullable(),
-  lemonCustomerId: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  lemonOrderId: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  lemonProductId: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  lemonVariantId: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  renewsAt: z.union([ z.lazy(() => DateTimeNullableWithAggregatesFilterSchema),z.coerce.date() ]).optional().nullable(),
-  endsAt: z.union([ z.lazy(() => DateTimeNullableWithAggregatesFilterSchema),z.coerce.date() ]).optional().nullable(),
-  paymentMethod: z.union([ z.lazy(() => EnumSubscriptionPaymentMethodWithAggregatesFilterSchema),z.lazy(() => SubscriptionPaymentMethodSchema) ]).optional(),
-  cardBrand: z.union([ z.lazy(() => StringNullableWithAggregatesFilterSchema),z.string() ]).optional().nullable(),
-  cardLast4: z.union([ z.lazy(() => StringNullableWithAggregatesFilterSchema),z.string() ]).optional().nullable(),
+  name: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
+  subdomain: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
+  customDomain: z.union([ z.lazy(() => StringNullableWithAggregatesFilterSchema),z.string() ]).optional().nullable(),
+  templateId: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
+  published: z.union([ z.lazy(() => BoolWithAggregatesFilterSchema),z.boolean() ]).optional(),
   createdAt: z.union([ z.lazy(() => DateTimeWithAggregatesFilterSchema),z.coerce.date() ]).optional(),
   updatedAt: z.union([ z.lazy(() => DateTimeWithAggregatesFilterSchema),z.coerce.date() ]).optional(),
 }).strict();
 
-export const PlanWhereInputSchema: z.ZodType<Prisma.PlanWhereInput> = z.object({
-  AND: z.union([ z.lazy(() => PlanWhereInputSchema),z.lazy(() => PlanWhereInputSchema).array() ]).optional(),
-  OR: z.lazy(() => PlanWhereInputSchema).array().optional(),
-  NOT: z.union([ z.lazy(() => PlanWhereInputSchema),z.lazy(() => PlanWhereInputSchema).array() ]).optional(),
+export const SiteContentWhereInputSchema: z.ZodType<Prisma.SiteContentWhereInput> = z.object({
+  AND: z.union([ z.lazy(() => SiteContentWhereInputSchema),z.lazy(() => SiteContentWhereInputSchema).array() ]).optional(),
+  OR: z.lazy(() => SiteContentWhereInputSchema).array().optional(),
+  NOT: z.union([ z.lazy(() => SiteContentWhereInputSchema),z.lazy(() => SiteContentWhereInputSchema).array() ]).optional(),
   id: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  title: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  name: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  description: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
-  content: z.lazy(() => JsonNullableFilterSchema).optional(),
-  available: z.union([ z.lazy(() => BoolFilterSchema),z.boolean() ]).optional(),
-  price: z.union([ z.lazy(() => DecimalFilterSchema),z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }) ]).optional(),
-  lemonSqueezyProductId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  lemonSqueezyVariantId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  createdAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
+  siteId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
+  pageSlug: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
+  content: z.lazy(() => JsonFilterSchema).optional(),
   updatedAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
-  subscriptions: z.lazy(() => SubscriptionListRelationFilterSchema).optional()
+  site: z.union([ z.lazy(() => SiteScalarRelationFilterSchema),z.lazy(() => SiteWhereInputSchema) ]).optional(),
 }).strict();
 
-export const PlanOrderByWithRelationInputSchema: z.ZodType<Prisma.PlanOrderByWithRelationInput> = z.object({
+export const SiteContentOrderByWithRelationInputSchema: z.ZodType<Prisma.SiteContentOrderByWithRelationInput> = z.object({
   id: z.lazy(() => SortOrderSchema).optional(),
-  title: z.lazy(() => SortOrderSchema).optional(),
-  name: z.lazy(() => SortOrderSchema).optional(),
-  description: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
-  content: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
-  available: z.lazy(() => SortOrderSchema).optional(),
-  price: z.lazy(() => SortOrderSchema).optional(),
-  lemonSqueezyProductId: z.lazy(() => SortOrderSchema).optional(),
-  lemonSqueezyVariantId: z.lazy(() => SortOrderSchema).optional(),
-  createdAt: z.lazy(() => SortOrderSchema).optional(),
+  siteId: z.lazy(() => SortOrderSchema).optional(),
+  pageSlug: z.lazy(() => SortOrderSchema).optional(),
+  content: z.lazy(() => SortOrderSchema).optional(),
   updatedAt: z.lazy(() => SortOrderSchema).optional(),
-  subscriptions: z.lazy(() => SubscriptionOrderByRelationAggregateInputSchema).optional()
+  site: z.lazy(() => SiteOrderByWithRelationInputSchema).optional()
 }).strict();
 
-export const PlanWhereUniqueInputSchema: z.ZodType<Prisma.PlanWhereUniqueInput> = z.object({
-  id: z.string()
+export const SiteContentWhereUniqueInputSchema: z.ZodType<Prisma.SiteContentWhereUniqueInput> = z.union([
+  z.object({
+    id: z.string().cuid(),
+    siteId_pageSlug: z.lazy(() => SiteContentSiteIdPageSlugCompoundUniqueInputSchema)
+  }),
+  z.object({
+    id: z.string().cuid(),
+  }),
+  z.object({
+    siteId_pageSlug: z.lazy(() => SiteContentSiteIdPageSlugCompoundUniqueInputSchema),
+  }),
+])
+.and(z.object({
+  id: z.string().cuid().optional(),
+  siteId_pageSlug: z.lazy(() => SiteContentSiteIdPageSlugCompoundUniqueInputSchema).optional(),
+  AND: z.union([ z.lazy(() => SiteContentWhereInputSchema),z.lazy(() => SiteContentWhereInputSchema).array() ]).optional(),
+  OR: z.lazy(() => SiteContentWhereInputSchema).array().optional(),
+  NOT: z.union([ z.lazy(() => SiteContentWhereInputSchema),z.lazy(() => SiteContentWhereInputSchema).array() ]).optional(),
+  siteId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
+  pageSlug: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
+  content: z.lazy(() => JsonFilterSchema).optional(),
+  updatedAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
+  site: z.union([ z.lazy(() => SiteScalarRelationFilterSchema),z.lazy(() => SiteWhereInputSchema) ]).optional(),
+}).strict());
+
+export const SiteContentOrderByWithAggregationInputSchema: z.ZodType<Prisma.SiteContentOrderByWithAggregationInput> = z.object({
+  id: z.lazy(() => SortOrderSchema).optional(),
+  siteId: z.lazy(() => SortOrderSchema).optional(),
+  pageSlug: z.lazy(() => SortOrderSchema).optional(),
+  content: z.lazy(() => SortOrderSchema).optional(),
+  updatedAt: z.lazy(() => SortOrderSchema).optional(),
+  _count: z.lazy(() => SiteContentCountOrderByAggregateInputSchema).optional(),
+  _max: z.lazy(() => SiteContentMaxOrderByAggregateInputSchema).optional(),
+  _min: z.lazy(() => SiteContentMinOrderByAggregateInputSchema).optional()
+}).strict();
+
+export const SiteContentScalarWhereWithAggregatesInputSchema: z.ZodType<Prisma.SiteContentScalarWhereWithAggregatesInput> = z.object({
+  AND: z.union([ z.lazy(() => SiteContentScalarWhereWithAggregatesInputSchema),z.lazy(() => SiteContentScalarWhereWithAggregatesInputSchema).array() ]).optional(),
+  OR: z.lazy(() => SiteContentScalarWhereWithAggregatesInputSchema).array().optional(),
+  NOT: z.union([ z.lazy(() => SiteContentScalarWhereWithAggregatesInputSchema),z.lazy(() => SiteContentScalarWhereWithAggregatesInputSchema).array() ]).optional(),
+  id: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
+  siteId: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
+  pageSlug: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
+  content: z.lazy(() => JsonWithAggregatesFilterSchema).optional(),
+  updatedAt: z.union([ z.lazy(() => DateTimeWithAggregatesFilterSchema),z.coerce.date() ]).optional(),
+}).strict();
+
+export const GlobalSettingWhereInputSchema: z.ZodType<Prisma.GlobalSettingWhereInput> = z.object({
+  AND: z.union([ z.lazy(() => GlobalSettingWhereInputSchema),z.lazy(() => GlobalSettingWhereInputSchema).array() ]).optional(),
+  OR: z.lazy(() => GlobalSettingWhereInputSchema).array().optional(),
+  NOT: z.union([ z.lazy(() => GlobalSettingWhereInputSchema),z.lazy(() => GlobalSettingWhereInputSchema).array() ]).optional(),
+  siteId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
+  headerConfig: z.lazy(() => JsonNullableFilterSchema).optional(),
+  footerConfig: z.lazy(() => JsonNullableFilterSchema).optional(),
+  popupConfig: z.lazy(() => JsonNullableFilterSchema).optional(),
+  scripts: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
+  updatedAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
+  site: z.union([ z.lazy(() => SiteScalarRelationFilterSchema),z.lazy(() => SiteWhereInputSchema) ]).optional(),
+}).strict();
+
+export const GlobalSettingOrderByWithRelationInputSchema: z.ZodType<Prisma.GlobalSettingOrderByWithRelationInput> = z.object({
+  siteId: z.lazy(() => SortOrderSchema).optional(),
+  headerConfig: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
+  footerConfig: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
+  popupConfig: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
+  scripts: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
+  updatedAt: z.lazy(() => SortOrderSchema).optional(),
+  site: z.lazy(() => SiteOrderByWithRelationInputSchema).optional()
+}).strict();
+
+export const GlobalSettingWhereUniqueInputSchema: z.ZodType<Prisma.GlobalSettingWhereUniqueInput> = z.object({
+  siteId: z.string()
 })
 .and(z.object({
-  id: z.string().optional(),
-  AND: z.union([ z.lazy(() => PlanWhereInputSchema),z.lazy(() => PlanWhereInputSchema).array() ]).optional(),
-  OR: z.lazy(() => PlanWhereInputSchema).array().optional(),
-  NOT: z.union([ z.lazy(() => PlanWhereInputSchema),z.lazy(() => PlanWhereInputSchema).array() ]).optional(),
-  title: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  name: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  description: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
-  content: z.lazy(() => JsonNullableFilterSchema).optional(),
-  available: z.union([ z.lazy(() => BoolFilterSchema),z.boolean() ]).optional(),
-  price: z.union([ z.lazy(() => DecimalFilterSchema),z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }) ]).optional(),
-  lemonSqueezyProductId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  lemonSqueezyVariantId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  createdAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
+  siteId: z.string().optional(),
+  AND: z.union([ z.lazy(() => GlobalSettingWhereInputSchema),z.lazy(() => GlobalSettingWhereInputSchema).array() ]).optional(),
+  OR: z.lazy(() => GlobalSettingWhereInputSchema).array().optional(),
+  NOT: z.union([ z.lazy(() => GlobalSettingWhereInputSchema),z.lazy(() => GlobalSettingWhereInputSchema).array() ]).optional(),
+  headerConfig: z.lazy(() => JsonNullableFilterSchema).optional(),
+  footerConfig: z.lazy(() => JsonNullableFilterSchema).optional(),
+  popupConfig: z.lazy(() => JsonNullableFilterSchema).optional(),
+  scripts: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
   updatedAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
-  subscriptions: z.lazy(() => SubscriptionListRelationFilterSchema).optional()
+  site: z.union([ z.lazy(() => SiteScalarRelationFilterSchema),z.lazy(() => SiteWhereInputSchema) ]).optional(),
 }).strict());
 
-export const PlanOrderByWithAggregationInputSchema: z.ZodType<Prisma.PlanOrderByWithAggregationInput> = z.object({
-  id: z.lazy(() => SortOrderSchema).optional(),
-  title: z.lazy(() => SortOrderSchema).optional(),
-  name: z.lazy(() => SortOrderSchema).optional(),
-  description: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
-  content: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
-  available: z.lazy(() => SortOrderSchema).optional(),
-  price: z.lazy(() => SortOrderSchema).optional(),
-  lemonSqueezyProductId: z.lazy(() => SortOrderSchema).optional(),
-  lemonSqueezyVariantId: z.lazy(() => SortOrderSchema).optional(),
-  createdAt: z.lazy(() => SortOrderSchema).optional(),
+export const GlobalSettingOrderByWithAggregationInputSchema: z.ZodType<Prisma.GlobalSettingOrderByWithAggregationInput> = z.object({
+  siteId: z.lazy(() => SortOrderSchema).optional(),
+  headerConfig: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
+  footerConfig: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
+  popupConfig: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
+  scripts: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
   updatedAt: z.lazy(() => SortOrderSchema).optional(),
-  _count: z.lazy(() => PlanCountOrderByAggregateInputSchema).optional(),
-  _avg: z.lazy(() => PlanAvgOrderByAggregateInputSchema).optional(),
-  _max: z.lazy(() => PlanMaxOrderByAggregateInputSchema).optional(),
-  _min: z.lazy(() => PlanMinOrderByAggregateInputSchema).optional(),
-  _sum: z.lazy(() => PlanSumOrderByAggregateInputSchema).optional()
+  _count: z.lazy(() => GlobalSettingCountOrderByAggregateInputSchema).optional(),
+  _max: z.lazy(() => GlobalSettingMaxOrderByAggregateInputSchema).optional(),
+  _min: z.lazy(() => GlobalSettingMinOrderByAggregateInputSchema).optional()
 }).strict();
 
-export const PlanScalarWhereWithAggregatesInputSchema: z.ZodType<Prisma.PlanScalarWhereWithAggregatesInput> = z.object({
-  AND: z.union([ z.lazy(() => PlanScalarWhereWithAggregatesInputSchema),z.lazy(() => PlanScalarWhereWithAggregatesInputSchema).array() ]).optional(),
-  OR: z.lazy(() => PlanScalarWhereWithAggregatesInputSchema).array().optional(),
-  NOT: z.union([ z.lazy(() => PlanScalarWhereWithAggregatesInputSchema),z.lazy(() => PlanScalarWhereWithAggregatesInputSchema).array() ]).optional(),
-  id: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  title: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  name: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  description: z.union([ z.lazy(() => StringNullableWithAggregatesFilterSchema),z.string() ]).optional().nullable(),
-  content: z.lazy(() => JsonNullableWithAggregatesFilterSchema).optional(),
-  available: z.union([ z.lazy(() => BoolWithAggregatesFilterSchema),z.boolean() ]).optional(),
-  price: z.union([ z.lazy(() => DecimalWithAggregatesFilterSchema),z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }) ]).optional(),
-  lemonSqueezyProductId: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  lemonSqueezyVariantId: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  createdAt: z.union([ z.lazy(() => DateTimeWithAggregatesFilterSchema),z.coerce.date() ]).optional(),
-  updatedAt: z.union([ z.lazy(() => DateTimeWithAggregatesFilterSchema),z.coerce.date() ]).optional(),
-}).strict();
-
-export const WebhookEventWhereInputSchema: z.ZodType<Prisma.WebhookEventWhereInput> = z.object({
-  AND: z.union([ z.lazy(() => WebhookEventWhereInputSchema),z.lazy(() => WebhookEventWhereInputSchema).array() ]).optional(),
-  OR: z.lazy(() => WebhookEventWhereInputSchema).array().optional(),
-  NOT: z.union([ z.lazy(() => WebhookEventWhereInputSchema),z.lazy(() => WebhookEventWhereInputSchema).array() ]).optional(),
-  id: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  eventId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  eventName: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  resourceId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  processedAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
-  payload: z.lazy(() => JsonFilterSchema).optional(),
-  createdAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
-}).strict();
-
-export const WebhookEventOrderByWithRelationInputSchema: z.ZodType<Prisma.WebhookEventOrderByWithRelationInput> = z.object({
-  id: z.lazy(() => SortOrderSchema).optional(),
-  eventId: z.lazy(() => SortOrderSchema).optional(),
-  eventName: z.lazy(() => SortOrderSchema).optional(),
-  resourceId: z.lazy(() => SortOrderSchema).optional(),
-  processedAt: z.lazy(() => SortOrderSchema).optional(),
-  payload: z.lazy(() => SortOrderSchema).optional(),
-  createdAt: z.lazy(() => SortOrderSchema).optional()
-}).strict();
-
-export const WebhookEventWhereUniqueInputSchema: z.ZodType<Prisma.WebhookEventWhereUniqueInput> = z.union([
-  z.object({
-    id: z.string(),
-    eventId: z.string()
-  }),
-  z.object({
-    id: z.string(),
-  }),
-  z.object({
-    eventId: z.string(),
-  }),
-])
-.and(z.object({
-  id: z.string().optional(),
-  eventId: z.string().optional(),
-  AND: z.union([ z.lazy(() => WebhookEventWhereInputSchema),z.lazy(() => WebhookEventWhereInputSchema).array() ]).optional(),
-  OR: z.lazy(() => WebhookEventWhereInputSchema).array().optional(),
-  NOT: z.union([ z.lazy(() => WebhookEventWhereInputSchema),z.lazy(() => WebhookEventWhereInputSchema).array() ]).optional(),
-  eventName: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  resourceId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  processedAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
-  payload: z.lazy(() => JsonFilterSchema).optional(),
-  createdAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
-}).strict());
-
-export const WebhookEventOrderByWithAggregationInputSchema: z.ZodType<Prisma.WebhookEventOrderByWithAggregationInput> = z.object({
-  id: z.lazy(() => SortOrderSchema).optional(),
-  eventId: z.lazy(() => SortOrderSchema).optional(),
-  eventName: z.lazy(() => SortOrderSchema).optional(),
-  resourceId: z.lazy(() => SortOrderSchema).optional(),
-  processedAt: z.lazy(() => SortOrderSchema).optional(),
-  payload: z.lazy(() => SortOrderSchema).optional(),
-  createdAt: z.lazy(() => SortOrderSchema).optional(),
-  _count: z.lazy(() => WebhookEventCountOrderByAggregateInputSchema).optional(),
-  _max: z.lazy(() => WebhookEventMaxOrderByAggregateInputSchema).optional(),
-  _min: z.lazy(() => WebhookEventMinOrderByAggregateInputSchema).optional()
-}).strict();
-
-export const WebhookEventScalarWhereWithAggregatesInputSchema: z.ZodType<Prisma.WebhookEventScalarWhereWithAggregatesInput> = z.object({
-  AND: z.union([ z.lazy(() => WebhookEventScalarWhereWithAggregatesInputSchema),z.lazy(() => WebhookEventScalarWhereWithAggregatesInputSchema).array() ]).optional(),
-  OR: z.lazy(() => WebhookEventScalarWhereWithAggregatesInputSchema).array().optional(),
-  NOT: z.union([ z.lazy(() => WebhookEventScalarWhereWithAggregatesInputSchema),z.lazy(() => WebhookEventScalarWhereWithAggregatesInputSchema).array() ]).optional(),
-  id: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  eventId: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  eventName: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  resourceId: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  processedAt: z.union([ z.lazy(() => DateTimeWithAggregatesFilterSchema),z.coerce.date() ]).optional(),
-  payload: z.lazy(() => JsonWithAggregatesFilterSchema).optional(),
-  createdAt: z.union([ z.lazy(() => DateTimeWithAggregatesFilterSchema),z.coerce.date() ]).optional(),
-}).strict();
-
-export const PaymentHistoryWhereInputSchema: z.ZodType<Prisma.PaymentHistoryWhereInput> = z.object({
-  AND: z.union([ z.lazy(() => PaymentHistoryWhereInputSchema),z.lazy(() => PaymentHistoryWhereInputSchema).array() ]).optional(),
-  OR: z.lazy(() => PaymentHistoryWhereInputSchema).array().optional(),
-  NOT: z.union([ z.lazy(() => PaymentHistoryWhereInputSchema),z.lazy(() => PaymentHistoryWhereInputSchema).array() ]).optional(),
-  id: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  userId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  invoiceId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  subscriptionId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  customerId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  userEmail: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  billingReason: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  status: z.union([ z.lazy(() => EnumPaymentStatusFilterSchema),z.lazy(() => PaymentStatusSchema) ]).optional(),
-  statusFormatted: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  currency: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  currencyRate: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  subtotal: z.union([ z.lazy(() => IntFilterSchema),z.number() ]).optional(),
-  discountTotal: z.union([ z.lazy(() => IntFilterSchema),z.number() ]).optional(),
-  tax: z.union([ z.lazy(() => IntFilterSchema),z.number() ]).optional(),
-  taxInclusive: z.union([ z.lazy(() => BoolFilterSchema),z.boolean() ]).optional(),
-  total: z.union([ z.lazy(() => IntFilterSchema),z.number() ]).optional(),
-  refundedAmount: z.union([ z.lazy(() => IntFilterSchema),z.number() ]).optional(),
-  subtotalUsd: z.union([ z.lazy(() => IntFilterSchema),z.number() ]).optional(),
-  discountTotalUsd: z.union([ z.lazy(() => IntFilterSchema),z.number() ]).optional(),
-  taxUsd: z.union([ z.lazy(() => IntFilterSchema),z.number() ]).optional(),
-  totalUsd: z.union([ z.lazy(() => IntFilterSchema),z.number() ]).optional(),
-  refundedAmountUsd: z.union([ z.lazy(() => IntFilterSchema),z.number() ]).optional(),
-  cardBrand: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
-  cardLastFour: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
-  invoiceUrl: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
-  testMode: z.union([ z.lazy(() => BoolFilterSchema),z.boolean() ]).optional(),
-  refundedAt: z.union([ z.lazy(() => DateTimeNullableFilterSchema),z.coerce.date() ]).optional().nullable(),
-  createdAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
-  updatedAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
-  user: z.union([ z.lazy(() => UserScalarRelationFilterSchema),z.lazy(() => UserWhereInputSchema) ]).optional(),
-}).strict();
-
-export const PaymentHistoryOrderByWithRelationInputSchema: z.ZodType<Prisma.PaymentHistoryOrderByWithRelationInput> = z.object({
-  id: z.lazy(() => SortOrderSchema).optional(),
-  userId: z.lazy(() => SortOrderSchema).optional(),
-  invoiceId: z.lazy(() => SortOrderSchema).optional(),
-  subscriptionId: z.lazy(() => SortOrderSchema).optional(),
-  customerId: z.lazy(() => SortOrderSchema).optional(),
-  userEmail: z.lazy(() => SortOrderSchema).optional(),
-  billingReason: z.lazy(() => SortOrderSchema).optional(),
-  status: z.lazy(() => SortOrderSchema).optional(),
-  statusFormatted: z.lazy(() => SortOrderSchema).optional(),
-  currency: z.lazy(() => SortOrderSchema).optional(),
-  currencyRate: z.lazy(() => SortOrderSchema).optional(),
-  subtotal: z.lazy(() => SortOrderSchema).optional(),
-  discountTotal: z.lazy(() => SortOrderSchema).optional(),
-  tax: z.lazy(() => SortOrderSchema).optional(),
-  taxInclusive: z.lazy(() => SortOrderSchema).optional(),
-  total: z.lazy(() => SortOrderSchema).optional(),
-  refundedAmount: z.lazy(() => SortOrderSchema).optional(),
-  subtotalUsd: z.lazy(() => SortOrderSchema).optional(),
-  discountTotalUsd: z.lazy(() => SortOrderSchema).optional(),
-  taxUsd: z.lazy(() => SortOrderSchema).optional(),
-  totalUsd: z.lazy(() => SortOrderSchema).optional(),
-  refundedAmountUsd: z.lazy(() => SortOrderSchema).optional(),
-  cardBrand: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
-  cardLastFour: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
-  invoiceUrl: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
-  testMode: z.lazy(() => SortOrderSchema).optional(),
-  refundedAt: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
-  createdAt: z.lazy(() => SortOrderSchema).optional(),
-  updatedAt: z.lazy(() => SortOrderSchema).optional(),
-  user: z.lazy(() => UserOrderByWithRelationInputSchema).optional()
-}).strict();
-
-export const PaymentHistoryWhereUniqueInputSchema: z.ZodType<Prisma.PaymentHistoryWhereUniqueInput> = z.union([
-  z.object({
-    id: z.string(),
-    invoiceId: z.string()
-  }),
-  z.object({
-    id: z.string(),
-  }),
-  z.object({
-    invoiceId: z.string(),
-  }),
-])
-.and(z.object({
-  id: z.string().optional(),
-  invoiceId: z.string().optional(),
-  AND: z.union([ z.lazy(() => PaymentHistoryWhereInputSchema),z.lazy(() => PaymentHistoryWhereInputSchema).array() ]).optional(),
-  OR: z.lazy(() => PaymentHistoryWhereInputSchema).array().optional(),
-  NOT: z.union([ z.lazy(() => PaymentHistoryWhereInputSchema),z.lazy(() => PaymentHistoryWhereInputSchema).array() ]).optional(),
-  userId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  subscriptionId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  customerId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  userEmail: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  billingReason: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  status: z.union([ z.lazy(() => EnumPaymentStatusFilterSchema),z.lazy(() => PaymentStatusSchema) ]).optional(),
-  statusFormatted: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  currency: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  currencyRate: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  subtotal: z.union([ z.lazy(() => IntFilterSchema),z.number().int() ]).optional(),
-  discountTotal: z.union([ z.lazy(() => IntFilterSchema),z.number().int() ]).optional(),
-  tax: z.union([ z.lazy(() => IntFilterSchema),z.number().int() ]).optional(),
-  taxInclusive: z.union([ z.lazy(() => BoolFilterSchema),z.boolean() ]).optional(),
-  total: z.union([ z.lazy(() => IntFilterSchema),z.number().int() ]).optional(),
-  refundedAmount: z.union([ z.lazy(() => IntFilterSchema),z.number().int() ]).optional(),
-  subtotalUsd: z.union([ z.lazy(() => IntFilterSchema),z.number().int() ]).optional(),
-  discountTotalUsd: z.union([ z.lazy(() => IntFilterSchema),z.number().int() ]).optional(),
-  taxUsd: z.union([ z.lazy(() => IntFilterSchema),z.number().int() ]).optional(),
-  totalUsd: z.union([ z.lazy(() => IntFilterSchema),z.number().int() ]).optional(),
-  refundedAmountUsd: z.union([ z.lazy(() => IntFilterSchema),z.number().int() ]).optional(),
-  cardBrand: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
-  cardLastFour: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
-  invoiceUrl: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
-  testMode: z.union([ z.lazy(() => BoolFilterSchema),z.boolean() ]).optional(),
-  refundedAt: z.union([ z.lazy(() => DateTimeNullableFilterSchema),z.coerce.date() ]).optional().nullable(),
-  createdAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
-  updatedAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
-  user: z.union([ z.lazy(() => UserScalarRelationFilterSchema),z.lazy(() => UserWhereInputSchema) ]).optional(),
-}).strict());
-
-export const PaymentHistoryOrderByWithAggregationInputSchema: z.ZodType<Prisma.PaymentHistoryOrderByWithAggregationInput> = z.object({
-  id: z.lazy(() => SortOrderSchema).optional(),
-  userId: z.lazy(() => SortOrderSchema).optional(),
-  invoiceId: z.lazy(() => SortOrderSchema).optional(),
-  subscriptionId: z.lazy(() => SortOrderSchema).optional(),
-  customerId: z.lazy(() => SortOrderSchema).optional(),
-  userEmail: z.lazy(() => SortOrderSchema).optional(),
-  billingReason: z.lazy(() => SortOrderSchema).optional(),
-  status: z.lazy(() => SortOrderSchema).optional(),
-  statusFormatted: z.lazy(() => SortOrderSchema).optional(),
-  currency: z.lazy(() => SortOrderSchema).optional(),
-  currencyRate: z.lazy(() => SortOrderSchema).optional(),
-  subtotal: z.lazy(() => SortOrderSchema).optional(),
-  discountTotal: z.lazy(() => SortOrderSchema).optional(),
-  tax: z.lazy(() => SortOrderSchema).optional(),
-  taxInclusive: z.lazy(() => SortOrderSchema).optional(),
-  total: z.lazy(() => SortOrderSchema).optional(),
-  refundedAmount: z.lazy(() => SortOrderSchema).optional(),
-  subtotalUsd: z.lazy(() => SortOrderSchema).optional(),
-  discountTotalUsd: z.lazy(() => SortOrderSchema).optional(),
-  taxUsd: z.lazy(() => SortOrderSchema).optional(),
-  totalUsd: z.lazy(() => SortOrderSchema).optional(),
-  refundedAmountUsd: z.lazy(() => SortOrderSchema).optional(),
-  cardBrand: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
-  cardLastFour: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
-  invoiceUrl: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
-  testMode: z.lazy(() => SortOrderSchema).optional(),
-  refundedAt: z.union([ z.lazy(() => SortOrderSchema),z.lazy(() => SortOrderInputSchema) ]).optional(),
-  createdAt: z.lazy(() => SortOrderSchema).optional(),
-  updatedAt: z.lazy(() => SortOrderSchema).optional(),
-  _count: z.lazy(() => PaymentHistoryCountOrderByAggregateInputSchema).optional(),
-  _avg: z.lazy(() => PaymentHistoryAvgOrderByAggregateInputSchema).optional(),
-  _max: z.lazy(() => PaymentHistoryMaxOrderByAggregateInputSchema).optional(),
-  _min: z.lazy(() => PaymentHistoryMinOrderByAggregateInputSchema).optional(),
-  _sum: z.lazy(() => PaymentHistorySumOrderByAggregateInputSchema).optional()
-}).strict();
-
-export const PaymentHistoryScalarWhereWithAggregatesInputSchema: z.ZodType<Prisma.PaymentHistoryScalarWhereWithAggregatesInput> = z.object({
-  AND: z.union([ z.lazy(() => PaymentHistoryScalarWhereWithAggregatesInputSchema),z.lazy(() => PaymentHistoryScalarWhereWithAggregatesInputSchema).array() ]).optional(),
-  OR: z.lazy(() => PaymentHistoryScalarWhereWithAggregatesInputSchema).array().optional(),
-  NOT: z.union([ z.lazy(() => PaymentHistoryScalarWhereWithAggregatesInputSchema),z.lazy(() => PaymentHistoryScalarWhereWithAggregatesInputSchema).array() ]).optional(),
-  id: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  userId: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  invoiceId: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  subscriptionId: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  customerId: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  userEmail: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  billingReason: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  status: z.union([ z.lazy(() => EnumPaymentStatusWithAggregatesFilterSchema),z.lazy(() => PaymentStatusSchema) ]).optional(),
-  statusFormatted: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  currency: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  currencyRate: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
-  subtotal: z.union([ z.lazy(() => IntWithAggregatesFilterSchema),z.number() ]).optional(),
-  discountTotal: z.union([ z.lazy(() => IntWithAggregatesFilterSchema),z.number() ]).optional(),
-  tax: z.union([ z.lazy(() => IntWithAggregatesFilterSchema),z.number() ]).optional(),
-  taxInclusive: z.union([ z.lazy(() => BoolWithAggregatesFilterSchema),z.boolean() ]).optional(),
-  total: z.union([ z.lazy(() => IntWithAggregatesFilterSchema),z.number() ]).optional(),
-  refundedAmount: z.union([ z.lazy(() => IntWithAggregatesFilterSchema),z.number() ]).optional(),
-  subtotalUsd: z.union([ z.lazy(() => IntWithAggregatesFilterSchema),z.number() ]).optional(),
-  discountTotalUsd: z.union([ z.lazy(() => IntWithAggregatesFilterSchema),z.number() ]).optional(),
-  taxUsd: z.union([ z.lazy(() => IntWithAggregatesFilterSchema),z.number() ]).optional(),
-  totalUsd: z.union([ z.lazy(() => IntWithAggregatesFilterSchema),z.number() ]).optional(),
-  refundedAmountUsd: z.union([ z.lazy(() => IntWithAggregatesFilterSchema),z.number() ]).optional(),
-  cardBrand: z.union([ z.lazy(() => StringNullableWithAggregatesFilterSchema),z.string() ]).optional().nullable(),
-  cardLastFour: z.union([ z.lazy(() => StringNullableWithAggregatesFilterSchema),z.string() ]).optional().nullable(),
-  invoiceUrl: z.union([ z.lazy(() => StringNullableWithAggregatesFilterSchema),z.string() ]).optional().nullable(),
-  testMode: z.union([ z.lazy(() => BoolWithAggregatesFilterSchema),z.boolean() ]).optional(),
-  refundedAt: z.union([ z.lazy(() => DateTimeNullableWithAggregatesFilterSchema),z.coerce.date() ]).optional().nullable(),
-  createdAt: z.union([ z.lazy(() => DateTimeWithAggregatesFilterSchema),z.coerce.date() ]).optional(),
+export const GlobalSettingScalarWhereWithAggregatesInputSchema: z.ZodType<Prisma.GlobalSettingScalarWhereWithAggregatesInput> = z.object({
+  AND: z.union([ z.lazy(() => GlobalSettingScalarWhereWithAggregatesInputSchema),z.lazy(() => GlobalSettingScalarWhereWithAggregatesInputSchema).array() ]).optional(),
+  OR: z.lazy(() => GlobalSettingScalarWhereWithAggregatesInputSchema).array().optional(),
+  NOT: z.union([ z.lazy(() => GlobalSettingScalarWhereWithAggregatesInputSchema),z.lazy(() => GlobalSettingScalarWhereWithAggregatesInputSchema).array() ]).optional(),
+  siteId: z.union([ z.lazy(() => StringWithAggregatesFilterSchema),z.string() ]).optional(),
+  headerConfig: z.lazy(() => JsonNullableWithAggregatesFilterSchema).optional(),
+  footerConfig: z.lazy(() => JsonNullableWithAggregatesFilterSchema).optional(),
+  popupConfig: z.lazy(() => JsonNullableWithAggregatesFilterSchema).optional(),
+  scripts: z.union([ z.lazy(() => StringNullableWithAggregatesFilterSchema),z.string() ]).optional().nullable(),
   updatedAt: z.union([ z.lazy(() => DateTimeWithAggregatesFilterSchema),z.coerce.date() ]).optional(),
 }).strict();
 
 export const UserCreateInputSchema: z.ZodType<Prisma.UserCreateInput> = z.object({
-  id: z.string(),
+  id: z.string().cuid().optional(),
   clerkId: z.string(),
   email: z.string(),
-  username: z.string().optional().nullable(),
   createdAt: z.coerce.date().optional(),
   updatedAt: z.coerce.date().optional(),
-  subscription: z.lazy(() => SubscriptionCreateNestedOneWithoutUserInputSchema).optional(),
-  paymentHistories: z.lazy(() => PaymentHistoryCreateNestedManyWithoutUserInputSchema).optional()
+  sites: z.lazy(() => SiteCreateNestedManyWithoutUserInputSchema).optional()
 }).strict();
 
 export const UserUncheckedCreateInputSchema: z.ZodType<Prisma.UserUncheckedCreateInput> = z.object({
-  id: z.string(),
+  id: z.string().cuid().optional(),
   clerkId: z.string(),
   email: z.string(),
-  username: z.string().optional().nullable(),
   createdAt: z.coerce.date().optional(),
   updatedAt: z.coerce.date().optional(),
-  subscription: z.lazy(() => SubscriptionUncheckedCreateNestedOneWithoutUserInputSchema).optional(),
-  paymentHistories: z.lazy(() => PaymentHistoryUncheckedCreateNestedManyWithoutUserInputSchema).optional()
+  sites: z.lazy(() => SiteUncheckedCreateNestedManyWithoutUserInputSchema).optional()
 }).strict();
 
 export const UserUpdateInputSchema: z.ZodType<Prisma.UserUpdateInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
   clerkId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
   email: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  username: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
   createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
   updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  subscription: z.lazy(() => SubscriptionUpdateOneWithoutUserNestedInputSchema).optional(),
-  paymentHistories: z.lazy(() => PaymentHistoryUpdateManyWithoutUserNestedInputSchema).optional()
+  sites: z.lazy(() => SiteUpdateManyWithoutUserNestedInputSchema).optional()
 }).strict();
 
 export const UserUncheckedUpdateInputSchema: z.ZodType<Prisma.UserUncheckedUpdateInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
   clerkId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
   email: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  username: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
   createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
   updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  subscription: z.lazy(() => SubscriptionUncheckedUpdateOneWithoutUserNestedInputSchema).optional(),
-  paymentHistories: z.lazy(() => PaymentHistoryUncheckedUpdateManyWithoutUserNestedInputSchema).optional()
+  sites: z.lazy(() => SiteUncheckedUpdateManyWithoutUserNestedInputSchema).optional()
 }).strict();
 
 export const UserCreateManyInputSchema: z.ZodType<Prisma.UserCreateManyInput> = z.object({
-  id: z.string(),
+  id: z.string().cuid().optional(),
   clerkId: z.string(),
   email: z.string(),
-  username: z.string().optional().nullable(),
   createdAt: z.coerce.date().optional(),
   updatedAt: z.coerce.date().optional()
 }).strict();
 
 export const UserUpdateManyMutationInputSchema: z.ZodType<Prisma.UserUpdateManyMutationInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
   clerkId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
   email: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  username: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
   createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
   updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
 }).strict();
 
 export const UserUncheckedUpdateManyInputSchema: z.ZodType<Prisma.UserUncheckedUpdateManyInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
   clerkId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
   email: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  username: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
   createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
   updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
 }).strict();
 
-export const SubscriptionCreateInputSchema: z.ZodType<Prisma.SubscriptionCreateInput> = z.object({
-  id: z.string(),
-  status: z.lazy(() => SubscriptionStatusSchema),
-  lemonSqueezyId: z.string(),
-  lemonSubscriptionItemId: z.string().optional().nullable(),
-  lemonCustomerId: z.string(),
-  lemonOrderId: z.string(),
-  lemonProductId: z.string(),
-  lemonVariantId: z.string(),
-  renewsAt: z.coerce.date().optional().nullable(),
-  endsAt: z.coerce.date().optional().nullable(),
-  paymentMethod: z.lazy(() => SubscriptionPaymentMethodSchema),
-  cardBrand: z.string().optional().nullable(),
-  cardLast4: z.string().optional().nullable(),
-  createdAt: z.coerce.date().optional(),
-  updatedAt: z.coerce.date().optional(),
-  user: z.lazy(() => UserCreateNestedOneWithoutSubscriptionInputSchema),
-  plan: z.lazy(() => PlanCreateNestedOneWithoutSubscriptionsInputSchema)
-}).strict();
-
-export const SubscriptionUncheckedCreateInputSchema: z.ZodType<Prisma.SubscriptionUncheckedCreateInput> = z.object({
-  id: z.string(),
-  userId: z.string(),
-  planId: z.string(),
-  status: z.lazy(() => SubscriptionStatusSchema),
-  lemonSqueezyId: z.string(),
-  lemonSubscriptionItemId: z.string().optional().nullable(),
-  lemonCustomerId: z.string(),
-  lemonOrderId: z.string(),
-  lemonProductId: z.string(),
-  lemonVariantId: z.string(),
-  renewsAt: z.coerce.date().optional().nullable(),
-  endsAt: z.coerce.date().optional().nullable(),
-  paymentMethod: z.lazy(() => SubscriptionPaymentMethodSchema),
-  cardBrand: z.string().optional().nullable(),
-  cardLast4: z.string().optional().nullable(),
-  createdAt: z.coerce.date().optional(),
-  updatedAt: z.coerce.date().optional()
-}).strict();
-
-export const SubscriptionUpdateInputSchema: z.ZodType<Prisma.SubscriptionUpdateInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  status: z.union([ z.lazy(() => SubscriptionStatusSchema),z.lazy(() => EnumSubscriptionStatusFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSqueezyId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSubscriptionItemId: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  lemonCustomerId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonOrderId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonProductId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonVariantId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  renewsAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  endsAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  paymentMethod: z.union([ z.lazy(() => SubscriptionPaymentMethodSchema),z.lazy(() => EnumSubscriptionPaymentMethodFieldUpdateOperationsInputSchema) ]).optional(),
-  cardBrand: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  cardLast4: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  user: z.lazy(() => UserUpdateOneRequiredWithoutSubscriptionNestedInputSchema).optional(),
-  plan: z.lazy(() => PlanUpdateOneRequiredWithoutSubscriptionsNestedInputSchema).optional()
-}).strict();
-
-export const SubscriptionUncheckedUpdateInputSchema: z.ZodType<Prisma.SubscriptionUncheckedUpdateInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  userId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  planId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  status: z.union([ z.lazy(() => SubscriptionStatusSchema),z.lazy(() => EnumSubscriptionStatusFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSqueezyId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSubscriptionItemId: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  lemonCustomerId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonOrderId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonProductId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonVariantId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  renewsAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  endsAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  paymentMethod: z.union([ z.lazy(() => SubscriptionPaymentMethodSchema),z.lazy(() => EnumSubscriptionPaymentMethodFieldUpdateOperationsInputSchema) ]).optional(),
-  cardBrand: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  cardLast4: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-}).strict();
-
-export const SubscriptionCreateManyInputSchema: z.ZodType<Prisma.SubscriptionCreateManyInput> = z.object({
-  id: z.string(),
-  userId: z.string(),
-  planId: z.string(),
-  status: z.lazy(() => SubscriptionStatusSchema),
-  lemonSqueezyId: z.string(),
-  lemonSubscriptionItemId: z.string().optional().nullable(),
-  lemonCustomerId: z.string(),
-  lemonOrderId: z.string(),
-  lemonProductId: z.string(),
-  lemonVariantId: z.string(),
-  renewsAt: z.coerce.date().optional().nullable(),
-  endsAt: z.coerce.date().optional().nullable(),
-  paymentMethod: z.lazy(() => SubscriptionPaymentMethodSchema),
-  cardBrand: z.string().optional().nullable(),
-  cardLast4: z.string().optional().nullable(),
-  createdAt: z.coerce.date().optional(),
-  updatedAt: z.coerce.date().optional()
-}).strict();
-
-export const SubscriptionUpdateManyMutationInputSchema: z.ZodType<Prisma.SubscriptionUpdateManyMutationInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  status: z.union([ z.lazy(() => SubscriptionStatusSchema),z.lazy(() => EnumSubscriptionStatusFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSqueezyId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSubscriptionItemId: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  lemonCustomerId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonOrderId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonProductId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonVariantId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  renewsAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  endsAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  paymentMethod: z.union([ z.lazy(() => SubscriptionPaymentMethodSchema),z.lazy(() => EnumSubscriptionPaymentMethodFieldUpdateOperationsInputSchema) ]).optional(),
-  cardBrand: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  cardLast4: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-}).strict();
-
-export const SubscriptionUncheckedUpdateManyInputSchema: z.ZodType<Prisma.SubscriptionUncheckedUpdateManyInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  userId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  planId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  status: z.union([ z.lazy(() => SubscriptionStatusSchema),z.lazy(() => EnumSubscriptionStatusFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSqueezyId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSubscriptionItemId: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  lemonCustomerId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonOrderId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonProductId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonVariantId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  renewsAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  endsAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  paymentMethod: z.union([ z.lazy(() => SubscriptionPaymentMethodSchema),z.lazy(() => EnumSubscriptionPaymentMethodFieldUpdateOperationsInputSchema) ]).optional(),
-  cardBrand: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  cardLast4: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-}).strict();
-
-export const PlanCreateInputSchema: z.ZodType<Prisma.PlanCreateInput> = z.object({
-  id: z.string(),
-  title: z.string(),
+export const SiteCreateInputSchema: z.ZodType<Prisma.SiteCreateInput> = z.object({
+  id: z.string().cuid().optional(),
   name: z.string(),
-  description: z.string().optional().nullable(),
-  content: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
-  available: z.boolean().optional(),
-  price: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }),
-  lemonSqueezyProductId: z.string(),
-  lemonSqueezyVariantId: z.string(),
+  subdomain: z.string(),
+  customDomain: z.string().optional().nullable(),
+  templateId: z.string(),
+  published: z.boolean().optional(),
   createdAt: z.coerce.date().optional(),
   updatedAt: z.coerce.date().optional(),
-  subscriptions: z.lazy(() => SubscriptionCreateNestedManyWithoutPlanInputSchema).optional()
+  user: z.lazy(() => UserCreateNestedOneWithoutSitesInputSchema),
+  content: z.lazy(() => SiteContentCreateNestedManyWithoutSiteInputSchema).optional(),
+  globalSetting: z.lazy(() => GlobalSettingCreateNestedOneWithoutSiteInputSchema).optional()
 }).strict();
 
-export const PlanUncheckedCreateInputSchema: z.ZodType<Prisma.PlanUncheckedCreateInput> = z.object({
-  id: z.string(),
-  title: z.string(),
-  name: z.string(),
-  description: z.string().optional().nullable(),
-  content: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
-  available: z.boolean().optional(),
-  price: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }),
-  lemonSqueezyProductId: z.string(),
-  lemonSqueezyVariantId: z.string(),
-  createdAt: z.coerce.date().optional(),
-  updatedAt: z.coerce.date().optional(),
-  subscriptions: z.lazy(() => SubscriptionUncheckedCreateNestedManyWithoutPlanInputSchema).optional()
-}).strict();
-
-export const PlanUpdateInputSchema: z.ZodType<Prisma.PlanUpdateInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  title: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  name: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  description: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  content: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
-  available: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
-  price: z.union([ z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }),z.lazy(() => DecimalFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSqueezyProductId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSqueezyVariantId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  subscriptions: z.lazy(() => SubscriptionUpdateManyWithoutPlanNestedInputSchema).optional()
-}).strict();
-
-export const PlanUncheckedUpdateInputSchema: z.ZodType<Prisma.PlanUncheckedUpdateInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  title: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  name: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  description: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  content: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
-  available: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
-  price: z.union([ z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }),z.lazy(() => DecimalFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSqueezyProductId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSqueezyVariantId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  subscriptions: z.lazy(() => SubscriptionUncheckedUpdateManyWithoutPlanNestedInputSchema).optional()
-}).strict();
-
-export const PlanCreateManyInputSchema: z.ZodType<Prisma.PlanCreateManyInput> = z.object({
-  id: z.string(),
-  title: z.string(),
-  name: z.string(),
-  description: z.string().optional().nullable(),
-  content: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
-  available: z.boolean().optional(),
-  price: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }),
-  lemonSqueezyProductId: z.string(),
-  lemonSqueezyVariantId: z.string(),
-  createdAt: z.coerce.date().optional(),
-  updatedAt: z.coerce.date().optional()
-}).strict();
-
-export const PlanUpdateManyMutationInputSchema: z.ZodType<Prisma.PlanUpdateManyMutationInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  title: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  name: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  description: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  content: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
-  available: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
-  price: z.union([ z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }),z.lazy(() => DecimalFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSqueezyProductId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSqueezyVariantId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-}).strict();
-
-export const PlanUncheckedUpdateManyInputSchema: z.ZodType<Prisma.PlanUncheckedUpdateManyInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  title: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  name: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  description: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  content: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
-  available: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
-  price: z.union([ z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }),z.lazy(() => DecimalFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSqueezyProductId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSqueezyVariantId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-}).strict();
-
-export const WebhookEventCreateInputSchema: z.ZodType<Prisma.WebhookEventCreateInput> = z.object({
-  id: z.string(),
-  eventId: z.string(),
-  eventName: z.string(),
-  resourceId: z.string(),
-  processedAt: z.coerce.date().optional(),
-  payload: z.union([ z.lazy(() => JsonNullValueInputSchema),InputJsonValueSchema ]),
-  createdAt: z.coerce.date().optional()
-}).strict();
-
-export const WebhookEventUncheckedCreateInputSchema: z.ZodType<Prisma.WebhookEventUncheckedCreateInput> = z.object({
-  id: z.string(),
-  eventId: z.string(),
-  eventName: z.string(),
-  resourceId: z.string(),
-  processedAt: z.coerce.date().optional(),
-  payload: z.union([ z.lazy(() => JsonNullValueInputSchema),InputJsonValueSchema ]),
-  createdAt: z.coerce.date().optional()
-}).strict();
-
-export const WebhookEventUpdateInputSchema: z.ZodType<Prisma.WebhookEventUpdateInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  eventId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  eventName: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  resourceId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  processedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  payload: z.union([ z.lazy(() => JsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
-  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-}).strict();
-
-export const WebhookEventUncheckedUpdateInputSchema: z.ZodType<Prisma.WebhookEventUncheckedUpdateInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  eventId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  eventName: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  resourceId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  processedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  payload: z.union([ z.lazy(() => JsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
-  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-}).strict();
-
-export const WebhookEventCreateManyInputSchema: z.ZodType<Prisma.WebhookEventCreateManyInput> = z.object({
-  id: z.string(),
-  eventId: z.string(),
-  eventName: z.string(),
-  resourceId: z.string(),
-  processedAt: z.coerce.date().optional(),
-  payload: z.union([ z.lazy(() => JsonNullValueInputSchema),InputJsonValueSchema ]),
-  createdAt: z.coerce.date().optional()
-}).strict();
-
-export const WebhookEventUpdateManyMutationInputSchema: z.ZodType<Prisma.WebhookEventUpdateManyMutationInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  eventId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  eventName: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  resourceId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  processedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  payload: z.union([ z.lazy(() => JsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
-  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-}).strict();
-
-export const WebhookEventUncheckedUpdateManyInputSchema: z.ZodType<Prisma.WebhookEventUncheckedUpdateManyInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  eventId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  eventName: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  resourceId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  processedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  payload: z.union([ z.lazy(() => JsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
-  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-}).strict();
-
-export const PaymentHistoryCreateInputSchema: z.ZodType<Prisma.PaymentHistoryCreateInput> = z.object({
-  id: z.string(),
-  invoiceId: z.string(),
-  subscriptionId: z.string(),
-  customerId: z.string(),
-  userEmail: z.string(),
-  billingReason: z.string(),
-  status: z.lazy(() => PaymentStatusSchema),
-  statusFormatted: z.string(),
-  currency: z.string(),
-  currencyRate: z.string(),
-  subtotal: z.number().int(),
-  discountTotal: z.number().int(),
-  tax: z.number().int(),
-  taxInclusive: z.boolean(),
-  total: z.number().int(),
-  refundedAmount: z.number().int().optional(),
-  subtotalUsd: z.number().int(),
-  discountTotalUsd: z.number().int(),
-  taxUsd: z.number().int(),
-  totalUsd: z.number().int(),
-  refundedAmountUsd: z.number().int().optional(),
-  cardBrand: z.string().optional().nullable(),
-  cardLastFour: z.string().optional().nullable(),
-  invoiceUrl: z.string().optional().nullable(),
-  testMode: z.boolean().optional(),
-  refundedAt: z.coerce.date().optional().nullable(),
-  createdAt: z.coerce.date().optional(),
-  updatedAt: z.coerce.date().optional(),
-  user: z.lazy(() => UserCreateNestedOneWithoutPaymentHistoriesInputSchema)
-}).strict();
-
-export const PaymentHistoryUncheckedCreateInputSchema: z.ZodType<Prisma.PaymentHistoryUncheckedCreateInput> = z.object({
-  id: z.string(),
+export const SiteUncheckedCreateInputSchema: z.ZodType<Prisma.SiteUncheckedCreateInput> = z.object({
+  id: z.string().cuid().optional(),
   userId: z.string(),
-  invoiceId: z.string(),
-  subscriptionId: z.string(),
-  customerId: z.string(),
-  userEmail: z.string(),
-  billingReason: z.string(),
-  status: z.lazy(() => PaymentStatusSchema),
-  statusFormatted: z.string(),
-  currency: z.string(),
-  currencyRate: z.string(),
-  subtotal: z.number().int(),
-  discountTotal: z.number().int(),
-  tax: z.number().int(),
-  taxInclusive: z.boolean(),
-  total: z.number().int(),
-  refundedAmount: z.number().int().optional(),
-  subtotalUsd: z.number().int(),
-  discountTotalUsd: z.number().int(),
-  taxUsd: z.number().int(),
-  totalUsd: z.number().int(),
-  refundedAmountUsd: z.number().int().optional(),
-  cardBrand: z.string().optional().nullable(),
-  cardLastFour: z.string().optional().nullable(),
-  invoiceUrl: z.string().optional().nullable(),
-  testMode: z.boolean().optional(),
-  refundedAt: z.coerce.date().optional().nullable(),
+  name: z.string(),
+  subdomain: z.string(),
+  customDomain: z.string().optional().nullable(),
+  templateId: z.string(),
+  published: z.boolean().optional(),
   createdAt: z.coerce.date().optional(),
-  updatedAt: z.coerce.date().optional()
+  updatedAt: z.coerce.date().optional(),
+  content: z.lazy(() => SiteContentUncheckedCreateNestedManyWithoutSiteInputSchema).optional(),
+  globalSetting: z.lazy(() => GlobalSettingUncheckedCreateNestedOneWithoutSiteInputSchema).optional()
 }).strict();
 
-export const PaymentHistoryUpdateInputSchema: z.ZodType<Prisma.PaymentHistoryUpdateInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  invoiceId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  subscriptionId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  customerId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  userEmail: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  billingReason: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  status: z.union([ z.lazy(() => PaymentStatusSchema),z.lazy(() => EnumPaymentStatusFieldUpdateOperationsInputSchema) ]).optional(),
-  statusFormatted: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  currency: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  currencyRate: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  subtotal: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  discountTotal: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  tax: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  taxInclusive: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
-  total: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  refundedAmount: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  subtotalUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  discountTotalUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  taxUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  totalUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  refundedAmountUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  cardBrand: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  cardLastFour: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  invoiceUrl: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  testMode: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
-  refundedAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
+export const SiteUpdateInputSchema: z.ZodType<Prisma.SiteUpdateInput> = z.object({
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  name: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  subdomain: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  customDomain: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
+  templateId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  published: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
   createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
   updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  user: z.lazy(() => UserUpdateOneRequiredWithoutPaymentHistoriesNestedInputSchema).optional()
+  user: z.lazy(() => UserUpdateOneRequiredWithoutSitesNestedInputSchema).optional(),
+  content: z.lazy(() => SiteContentUpdateManyWithoutSiteNestedInputSchema).optional(),
+  globalSetting: z.lazy(() => GlobalSettingUpdateOneWithoutSiteNestedInputSchema).optional()
 }).strict();
 
-export const PaymentHistoryUncheckedUpdateInputSchema: z.ZodType<Prisma.PaymentHistoryUncheckedUpdateInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+export const SiteUncheckedUpdateInputSchema: z.ZodType<Prisma.SiteUncheckedUpdateInput> = z.object({
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
   userId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  invoiceId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  subscriptionId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  customerId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  userEmail: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  billingReason: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  status: z.union([ z.lazy(() => PaymentStatusSchema),z.lazy(() => EnumPaymentStatusFieldUpdateOperationsInputSchema) ]).optional(),
-  statusFormatted: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  currency: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  currencyRate: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  subtotal: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  discountTotal: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  tax: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  taxInclusive: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
-  total: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  refundedAmount: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  subtotalUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  discountTotalUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  taxUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  totalUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  refundedAmountUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  cardBrand: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  cardLastFour: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  invoiceUrl: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  testMode: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
-  refundedAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
+  name: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  subdomain: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  customDomain: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
+  templateId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  published: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
   createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
   updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+  content: z.lazy(() => SiteContentUncheckedUpdateManyWithoutSiteNestedInputSchema).optional(),
+  globalSetting: z.lazy(() => GlobalSettingUncheckedUpdateOneWithoutSiteNestedInputSchema).optional()
 }).strict();
 
-export const PaymentHistoryCreateManyInputSchema: z.ZodType<Prisma.PaymentHistoryCreateManyInput> = z.object({
-  id: z.string(),
+export const SiteCreateManyInputSchema: z.ZodType<Prisma.SiteCreateManyInput> = z.object({
+  id: z.string().cuid().optional(),
   userId: z.string(),
-  invoiceId: z.string(),
-  subscriptionId: z.string(),
-  customerId: z.string(),
-  userEmail: z.string(),
-  billingReason: z.string(),
-  status: z.lazy(() => PaymentStatusSchema),
-  statusFormatted: z.string(),
-  currency: z.string(),
-  currencyRate: z.string(),
-  subtotal: z.number().int(),
-  discountTotal: z.number().int(),
-  tax: z.number().int(),
-  taxInclusive: z.boolean(),
-  total: z.number().int(),
-  refundedAmount: z.number().int().optional(),
-  subtotalUsd: z.number().int(),
-  discountTotalUsd: z.number().int(),
-  taxUsd: z.number().int(),
-  totalUsd: z.number().int(),
-  refundedAmountUsd: z.number().int().optional(),
-  cardBrand: z.string().optional().nullable(),
-  cardLastFour: z.string().optional().nullable(),
-  invoiceUrl: z.string().optional().nullable(),
-  testMode: z.boolean().optional(),
-  refundedAt: z.coerce.date().optional().nullable(),
+  name: z.string(),
+  subdomain: z.string(),
+  customDomain: z.string().optional().nullable(),
+  templateId: z.string(),
+  published: z.boolean().optional(),
   createdAt: z.coerce.date().optional(),
   updatedAt: z.coerce.date().optional()
 }).strict();
 
-export const PaymentHistoryUpdateManyMutationInputSchema: z.ZodType<Prisma.PaymentHistoryUpdateManyMutationInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  invoiceId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  subscriptionId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  customerId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  userEmail: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  billingReason: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  status: z.union([ z.lazy(() => PaymentStatusSchema),z.lazy(() => EnumPaymentStatusFieldUpdateOperationsInputSchema) ]).optional(),
-  statusFormatted: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  currency: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  currencyRate: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  subtotal: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  discountTotal: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  tax: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  taxInclusive: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
-  total: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  refundedAmount: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  subtotalUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  discountTotalUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  taxUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  totalUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  refundedAmountUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  cardBrand: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  cardLastFour: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  invoiceUrl: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  testMode: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
-  refundedAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
+export const SiteUpdateManyMutationInputSchema: z.ZodType<Prisma.SiteUpdateManyMutationInput> = z.object({
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  name: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  subdomain: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  customDomain: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
+  templateId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  published: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
   createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
   updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
 }).strict();
 
-export const PaymentHistoryUncheckedUpdateManyInputSchema: z.ZodType<Prisma.PaymentHistoryUncheckedUpdateManyInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+export const SiteUncheckedUpdateManyInputSchema: z.ZodType<Prisma.SiteUncheckedUpdateManyInput> = z.object({
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
   userId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  invoiceId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  subscriptionId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  customerId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  userEmail: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  billingReason: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  status: z.union([ z.lazy(() => PaymentStatusSchema),z.lazy(() => EnumPaymentStatusFieldUpdateOperationsInputSchema) ]).optional(),
-  statusFormatted: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  currency: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  currencyRate: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  subtotal: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  discountTotal: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  tax: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  taxInclusive: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
-  total: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  refundedAmount: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  subtotalUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  discountTotalUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  taxUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  totalUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  refundedAmountUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  cardBrand: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  cardLastFour: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  invoiceUrl: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  testMode: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
-  refundedAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
+  name: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  subdomain: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  customDomain: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
+  templateId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  published: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
   createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+}).strict();
+
+export const SiteContentCreateInputSchema: z.ZodType<Prisma.SiteContentCreateInput> = z.object({
+  id: z.string().cuid().optional(),
+  pageSlug: z.string(),
+  content: z.union([ z.lazy(() => JsonNullValueInputSchema),InputJsonValueSchema ]),
+  updatedAt: z.coerce.date().optional(),
+  site: z.lazy(() => SiteCreateNestedOneWithoutContentInputSchema)
+}).strict();
+
+export const SiteContentUncheckedCreateInputSchema: z.ZodType<Prisma.SiteContentUncheckedCreateInput> = z.object({
+  id: z.string().cuid().optional(),
+  siteId: z.string(),
+  pageSlug: z.string(),
+  content: z.union([ z.lazy(() => JsonNullValueInputSchema),InputJsonValueSchema ]),
+  updatedAt: z.coerce.date().optional()
+}).strict();
+
+export const SiteContentUpdateInputSchema: z.ZodType<Prisma.SiteContentUpdateInput> = z.object({
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  pageSlug: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  content: z.union([ z.lazy(() => JsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+  site: z.lazy(() => SiteUpdateOneRequiredWithoutContentNestedInputSchema).optional()
+}).strict();
+
+export const SiteContentUncheckedUpdateInputSchema: z.ZodType<Prisma.SiteContentUncheckedUpdateInput> = z.object({
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  siteId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  pageSlug: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  content: z.union([ z.lazy(() => JsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+}).strict();
+
+export const SiteContentCreateManyInputSchema: z.ZodType<Prisma.SiteContentCreateManyInput> = z.object({
+  id: z.string().cuid().optional(),
+  siteId: z.string(),
+  pageSlug: z.string(),
+  content: z.union([ z.lazy(() => JsonNullValueInputSchema),InputJsonValueSchema ]),
+  updatedAt: z.coerce.date().optional()
+}).strict();
+
+export const SiteContentUpdateManyMutationInputSchema: z.ZodType<Prisma.SiteContentUpdateManyMutationInput> = z.object({
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  pageSlug: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  content: z.union([ z.lazy(() => JsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+}).strict();
+
+export const SiteContentUncheckedUpdateManyInputSchema: z.ZodType<Prisma.SiteContentUncheckedUpdateManyInput> = z.object({
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  siteId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  pageSlug: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  content: z.union([ z.lazy(() => JsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+}).strict();
+
+export const GlobalSettingCreateInputSchema: z.ZodType<Prisma.GlobalSettingCreateInput> = z.object({
+  headerConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  footerConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  popupConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  scripts: z.string().optional().nullable(),
+  updatedAt: z.coerce.date().optional(),
+  site: z.lazy(() => SiteCreateNestedOneWithoutGlobalSettingInputSchema)
+}).strict();
+
+export const GlobalSettingUncheckedCreateInputSchema: z.ZodType<Prisma.GlobalSettingUncheckedCreateInput> = z.object({
+  siteId: z.string(),
+  headerConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  footerConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  popupConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  scripts: z.string().optional().nullable(),
+  updatedAt: z.coerce.date().optional()
+}).strict();
+
+export const GlobalSettingUpdateInputSchema: z.ZodType<Prisma.GlobalSettingUpdateInput> = z.object({
+  headerConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  footerConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  popupConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  scripts: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
+  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+  site: z.lazy(() => SiteUpdateOneRequiredWithoutGlobalSettingNestedInputSchema).optional()
+}).strict();
+
+export const GlobalSettingUncheckedUpdateInputSchema: z.ZodType<Prisma.GlobalSettingUncheckedUpdateInput> = z.object({
+  siteId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  headerConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  footerConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  popupConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  scripts: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
+  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+}).strict();
+
+export const GlobalSettingCreateManyInputSchema: z.ZodType<Prisma.GlobalSettingCreateManyInput> = z.object({
+  siteId: z.string(),
+  headerConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  footerConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  popupConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  scripts: z.string().optional().nullable(),
+  updatedAt: z.coerce.date().optional()
+}).strict();
+
+export const GlobalSettingUpdateManyMutationInputSchema: z.ZodType<Prisma.GlobalSettingUpdateManyMutationInput> = z.object({
+  headerConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  footerConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  popupConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  scripts: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
+  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+}).strict();
+
+export const GlobalSettingUncheckedUpdateManyInputSchema: z.ZodType<Prisma.GlobalSettingUncheckedUpdateManyInput> = z.object({
+  siteId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  headerConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  footerConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  popupConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  scripts: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
   updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
 }).strict();
 
@@ -1649,21 +852,6 @@ export const StringFilterSchema: z.ZodType<Prisma.StringFilter> = z.object({
   not: z.union([ z.string(),z.lazy(() => NestedStringFilterSchema) ]).optional(),
 }).strict();
 
-export const StringNullableFilterSchema: z.ZodType<Prisma.StringNullableFilter> = z.object({
-  equals: z.string().optional().nullable(),
-  in: z.string().array().optional().nullable(),
-  notIn: z.string().array().optional().nullable(),
-  lt: z.string().optional(),
-  lte: z.string().optional(),
-  gt: z.string().optional(),
-  gte: z.string().optional(),
-  contains: z.string().optional(),
-  startsWith: z.string().optional(),
-  endsWith: z.string().optional(),
-  mode: z.lazy(() => QueryModeSchema).optional(),
-  not: z.union([ z.string(),z.lazy(() => NestedStringNullableFilterSchema) ]).optional().nullable(),
-}).strict();
-
 export const DateTimeFilterSchema: z.ZodType<Prisma.DateTimeFilter> = z.object({
   equals: z.coerce.date().optional(),
   in: z.coerce.date().array().optional(),
@@ -1675,23 +863,13 @@ export const DateTimeFilterSchema: z.ZodType<Prisma.DateTimeFilter> = z.object({
   not: z.union([ z.coerce.date(),z.lazy(() => NestedDateTimeFilterSchema) ]).optional(),
 }).strict();
 
-export const SubscriptionNullableScalarRelationFilterSchema: z.ZodType<Prisma.SubscriptionNullableScalarRelationFilter> = z.object({
-  is: z.lazy(() => SubscriptionWhereInputSchema).optional().nullable(),
-  isNot: z.lazy(() => SubscriptionWhereInputSchema).optional().nullable()
+export const SiteListRelationFilterSchema: z.ZodType<Prisma.SiteListRelationFilter> = z.object({
+  every: z.lazy(() => SiteWhereInputSchema).optional(),
+  some: z.lazy(() => SiteWhereInputSchema).optional(),
+  none: z.lazy(() => SiteWhereInputSchema).optional()
 }).strict();
 
-export const PaymentHistoryListRelationFilterSchema: z.ZodType<Prisma.PaymentHistoryListRelationFilter> = z.object({
-  every: z.lazy(() => PaymentHistoryWhereInputSchema).optional(),
-  some: z.lazy(() => PaymentHistoryWhereInputSchema).optional(),
-  none: z.lazy(() => PaymentHistoryWhereInputSchema).optional()
-}).strict();
-
-export const SortOrderInputSchema: z.ZodType<Prisma.SortOrderInput> = z.object({
-  sort: z.lazy(() => SortOrderSchema),
-  nulls: z.lazy(() => NullsOrderSchema).optional()
-}).strict();
-
-export const PaymentHistoryOrderByRelationAggregateInputSchema: z.ZodType<Prisma.PaymentHistoryOrderByRelationAggregateInput> = z.object({
+export const SiteOrderByRelationAggregateInputSchema: z.ZodType<Prisma.SiteOrderByRelationAggregateInput> = z.object({
   _count: z.lazy(() => SortOrderSchema).optional()
 }).strict();
 
@@ -1699,7 +877,6 @@ export const UserCountOrderByAggregateInputSchema: z.ZodType<Prisma.UserCountOrd
   id: z.lazy(() => SortOrderSchema).optional(),
   clerkId: z.lazy(() => SortOrderSchema).optional(),
   email: z.lazy(() => SortOrderSchema).optional(),
-  username: z.lazy(() => SortOrderSchema).optional(),
   createdAt: z.lazy(() => SortOrderSchema).optional(),
   updatedAt: z.lazy(() => SortOrderSchema).optional()
 }).strict();
@@ -1708,7 +885,6 @@ export const UserMaxOrderByAggregateInputSchema: z.ZodType<Prisma.UserMaxOrderBy
   id: z.lazy(() => SortOrderSchema).optional(),
   clerkId: z.lazy(() => SortOrderSchema).optional(),
   email: z.lazy(() => SortOrderSchema).optional(),
-  username: z.lazy(() => SortOrderSchema).optional(),
   createdAt: z.lazy(() => SortOrderSchema).optional(),
   updatedAt: z.lazy(() => SortOrderSchema).optional()
 }).strict();
@@ -1717,7 +893,6 @@ export const UserMinOrderByAggregateInputSchema: z.ZodType<Prisma.UserMinOrderBy
   id: z.lazy(() => SortOrderSchema).optional(),
   clerkId: z.lazy(() => SortOrderSchema).optional(),
   email: z.lazy(() => SortOrderSchema).optional(),
-  username: z.lazy(() => SortOrderSchema).optional(),
   createdAt: z.lazy(() => SortOrderSchema).optional(),
   updatedAt: z.lazy(() => SortOrderSchema).optional()
 }).strict();
@@ -1740,6 +915,101 @@ export const StringWithAggregatesFilterSchema: z.ZodType<Prisma.StringWithAggreg
   _max: z.lazy(() => NestedStringFilterSchema).optional()
 }).strict();
 
+export const DateTimeWithAggregatesFilterSchema: z.ZodType<Prisma.DateTimeWithAggregatesFilter> = z.object({
+  equals: z.coerce.date().optional(),
+  in: z.coerce.date().array().optional(),
+  notIn: z.coerce.date().array().optional(),
+  lt: z.coerce.date().optional(),
+  lte: z.coerce.date().optional(),
+  gt: z.coerce.date().optional(),
+  gte: z.coerce.date().optional(),
+  not: z.union([ z.coerce.date(),z.lazy(() => NestedDateTimeWithAggregatesFilterSchema) ]).optional(),
+  _count: z.lazy(() => NestedIntFilterSchema).optional(),
+  _min: z.lazy(() => NestedDateTimeFilterSchema).optional(),
+  _max: z.lazy(() => NestedDateTimeFilterSchema).optional()
+}).strict();
+
+export const StringNullableFilterSchema: z.ZodType<Prisma.StringNullableFilter> = z.object({
+  equals: z.string().optional().nullable(),
+  in: z.string().array().optional().nullable(),
+  notIn: z.string().array().optional().nullable(),
+  lt: z.string().optional(),
+  lte: z.string().optional(),
+  gt: z.string().optional(),
+  gte: z.string().optional(),
+  contains: z.string().optional(),
+  startsWith: z.string().optional(),
+  endsWith: z.string().optional(),
+  mode: z.lazy(() => QueryModeSchema).optional(),
+  not: z.union([ z.string(),z.lazy(() => NestedStringNullableFilterSchema) ]).optional().nullable(),
+}).strict();
+
+export const BoolFilterSchema: z.ZodType<Prisma.BoolFilter> = z.object({
+  equals: z.boolean().optional(),
+  not: z.union([ z.boolean(),z.lazy(() => NestedBoolFilterSchema) ]).optional(),
+}).strict();
+
+export const UserScalarRelationFilterSchema: z.ZodType<Prisma.UserScalarRelationFilter> = z.object({
+  is: z.lazy(() => UserWhereInputSchema).optional(),
+  isNot: z.lazy(() => UserWhereInputSchema).optional()
+}).strict();
+
+export const SiteContentListRelationFilterSchema: z.ZodType<Prisma.SiteContentListRelationFilter> = z.object({
+  every: z.lazy(() => SiteContentWhereInputSchema).optional(),
+  some: z.lazy(() => SiteContentWhereInputSchema).optional(),
+  none: z.lazy(() => SiteContentWhereInputSchema).optional()
+}).strict();
+
+export const GlobalSettingNullableScalarRelationFilterSchema: z.ZodType<Prisma.GlobalSettingNullableScalarRelationFilter> = z.object({
+  is: z.lazy(() => GlobalSettingWhereInputSchema).optional().nullable(),
+  isNot: z.lazy(() => GlobalSettingWhereInputSchema).optional().nullable()
+}).strict();
+
+export const SortOrderInputSchema: z.ZodType<Prisma.SortOrderInput> = z.object({
+  sort: z.lazy(() => SortOrderSchema),
+  nulls: z.lazy(() => NullsOrderSchema).optional()
+}).strict();
+
+export const SiteContentOrderByRelationAggregateInputSchema: z.ZodType<Prisma.SiteContentOrderByRelationAggregateInput> = z.object({
+  _count: z.lazy(() => SortOrderSchema).optional()
+}).strict();
+
+export const SiteCountOrderByAggregateInputSchema: z.ZodType<Prisma.SiteCountOrderByAggregateInput> = z.object({
+  id: z.lazy(() => SortOrderSchema).optional(),
+  userId: z.lazy(() => SortOrderSchema).optional(),
+  name: z.lazy(() => SortOrderSchema).optional(),
+  subdomain: z.lazy(() => SortOrderSchema).optional(),
+  customDomain: z.lazy(() => SortOrderSchema).optional(),
+  templateId: z.lazy(() => SortOrderSchema).optional(),
+  published: z.lazy(() => SortOrderSchema).optional(),
+  createdAt: z.lazy(() => SortOrderSchema).optional(),
+  updatedAt: z.lazy(() => SortOrderSchema).optional()
+}).strict();
+
+export const SiteMaxOrderByAggregateInputSchema: z.ZodType<Prisma.SiteMaxOrderByAggregateInput> = z.object({
+  id: z.lazy(() => SortOrderSchema).optional(),
+  userId: z.lazy(() => SortOrderSchema).optional(),
+  name: z.lazy(() => SortOrderSchema).optional(),
+  subdomain: z.lazy(() => SortOrderSchema).optional(),
+  customDomain: z.lazy(() => SortOrderSchema).optional(),
+  templateId: z.lazy(() => SortOrderSchema).optional(),
+  published: z.lazy(() => SortOrderSchema).optional(),
+  createdAt: z.lazy(() => SortOrderSchema).optional(),
+  updatedAt: z.lazy(() => SortOrderSchema).optional()
+}).strict();
+
+export const SiteMinOrderByAggregateInputSchema: z.ZodType<Prisma.SiteMinOrderByAggregateInput> = z.object({
+  id: z.lazy(() => SortOrderSchema).optional(),
+  userId: z.lazy(() => SortOrderSchema).optional(),
+  name: z.lazy(() => SortOrderSchema).optional(),
+  subdomain: z.lazy(() => SortOrderSchema).optional(),
+  customDomain: z.lazy(() => SortOrderSchema).optional(),
+  templateId: z.lazy(() => SortOrderSchema).optional(),
+  published: z.lazy(() => SortOrderSchema).optional(),
+  createdAt: z.lazy(() => SortOrderSchema).optional(),
+  updatedAt: z.lazy(() => SortOrderSchema).optional()
+}).strict();
+
 export const StringNullableWithAggregatesFilterSchema: z.ZodType<Prisma.StringNullableWithAggregatesFilter> = z.object({
   equals: z.string().optional().nullable(),
   in: z.string().array().optional().nullable(),
@@ -1758,282 +1028,12 @@ export const StringNullableWithAggregatesFilterSchema: z.ZodType<Prisma.StringNu
   _max: z.lazy(() => NestedStringNullableFilterSchema).optional()
 }).strict();
 
-export const DateTimeWithAggregatesFilterSchema: z.ZodType<Prisma.DateTimeWithAggregatesFilter> = z.object({
-  equals: z.coerce.date().optional(),
-  in: z.coerce.date().array().optional(),
-  notIn: z.coerce.date().array().optional(),
-  lt: z.coerce.date().optional(),
-  lte: z.coerce.date().optional(),
-  gt: z.coerce.date().optional(),
-  gte: z.coerce.date().optional(),
-  not: z.union([ z.coerce.date(),z.lazy(() => NestedDateTimeWithAggregatesFilterSchema) ]).optional(),
-  _count: z.lazy(() => NestedIntFilterSchema).optional(),
-  _min: z.lazy(() => NestedDateTimeFilterSchema).optional(),
-  _max: z.lazy(() => NestedDateTimeFilterSchema).optional()
-}).strict();
-
-export const EnumSubscriptionStatusFilterSchema: z.ZodType<Prisma.EnumSubscriptionStatusFilter> = z.object({
-  equals: z.lazy(() => SubscriptionStatusSchema).optional(),
-  in: z.lazy(() => SubscriptionStatusSchema).array().optional(),
-  notIn: z.lazy(() => SubscriptionStatusSchema).array().optional(),
-  not: z.union([ z.lazy(() => SubscriptionStatusSchema),z.lazy(() => NestedEnumSubscriptionStatusFilterSchema) ]).optional(),
-}).strict();
-
-export const DateTimeNullableFilterSchema: z.ZodType<Prisma.DateTimeNullableFilter> = z.object({
-  equals: z.coerce.date().optional().nullable(),
-  in: z.coerce.date().array().optional().nullable(),
-  notIn: z.coerce.date().array().optional().nullable(),
-  lt: z.coerce.date().optional(),
-  lte: z.coerce.date().optional(),
-  gt: z.coerce.date().optional(),
-  gte: z.coerce.date().optional(),
-  not: z.union([ z.coerce.date(),z.lazy(() => NestedDateTimeNullableFilterSchema) ]).optional().nullable(),
-}).strict();
-
-export const EnumSubscriptionPaymentMethodFilterSchema: z.ZodType<Prisma.EnumSubscriptionPaymentMethodFilter> = z.object({
-  equals: z.lazy(() => SubscriptionPaymentMethodSchema).optional(),
-  in: z.lazy(() => SubscriptionPaymentMethodSchema).array().optional(),
-  notIn: z.lazy(() => SubscriptionPaymentMethodSchema).array().optional(),
-  not: z.union([ z.lazy(() => SubscriptionPaymentMethodSchema),z.lazy(() => NestedEnumSubscriptionPaymentMethodFilterSchema) ]).optional(),
-}).strict();
-
-export const UserScalarRelationFilterSchema: z.ZodType<Prisma.UserScalarRelationFilter> = z.object({
-  is: z.lazy(() => UserWhereInputSchema).optional(),
-  isNot: z.lazy(() => UserWhereInputSchema).optional()
-}).strict();
-
-export const PlanScalarRelationFilterSchema: z.ZodType<Prisma.PlanScalarRelationFilter> = z.object({
-  is: z.lazy(() => PlanWhereInputSchema).optional(),
-  isNot: z.lazy(() => PlanWhereInputSchema).optional()
-}).strict();
-
-export const SubscriptionCountOrderByAggregateInputSchema: z.ZodType<Prisma.SubscriptionCountOrderByAggregateInput> = z.object({
-  id: z.lazy(() => SortOrderSchema).optional(),
-  userId: z.lazy(() => SortOrderSchema).optional(),
-  planId: z.lazy(() => SortOrderSchema).optional(),
-  status: z.lazy(() => SortOrderSchema).optional(),
-  lemonSqueezyId: z.lazy(() => SortOrderSchema).optional(),
-  lemonSubscriptionItemId: z.lazy(() => SortOrderSchema).optional(),
-  lemonCustomerId: z.lazy(() => SortOrderSchema).optional(),
-  lemonOrderId: z.lazy(() => SortOrderSchema).optional(),
-  lemonProductId: z.lazy(() => SortOrderSchema).optional(),
-  lemonVariantId: z.lazy(() => SortOrderSchema).optional(),
-  renewsAt: z.lazy(() => SortOrderSchema).optional(),
-  endsAt: z.lazy(() => SortOrderSchema).optional(),
-  paymentMethod: z.lazy(() => SortOrderSchema).optional(),
-  cardBrand: z.lazy(() => SortOrderSchema).optional(),
-  cardLast4: z.lazy(() => SortOrderSchema).optional(),
-  createdAt: z.lazy(() => SortOrderSchema).optional(),
-  updatedAt: z.lazy(() => SortOrderSchema).optional()
-}).strict();
-
-export const SubscriptionMaxOrderByAggregateInputSchema: z.ZodType<Prisma.SubscriptionMaxOrderByAggregateInput> = z.object({
-  id: z.lazy(() => SortOrderSchema).optional(),
-  userId: z.lazy(() => SortOrderSchema).optional(),
-  planId: z.lazy(() => SortOrderSchema).optional(),
-  status: z.lazy(() => SortOrderSchema).optional(),
-  lemonSqueezyId: z.lazy(() => SortOrderSchema).optional(),
-  lemonSubscriptionItemId: z.lazy(() => SortOrderSchema).optional(),
-  lemonCustomerId: z.lazy(() => SortOrderSchema).optional(),
-  lemonOrderId: z.lazy(() => SortOrderSchema).optional(),
-  lemonProductId: z.lazy(() => SortOrderSchema).optional(),
-  lemonVariantId: z.lazy(() => SortOrderSchema).optional(),
-  renewsAt: z.lazy(() => SortOrderSchema).optional(),
-  endsAt: z.lazy(() => SortOrderSchema).optional(),
-  paymentMethod: z.lazy(() => SortOrderSchema).optional(),
-  cardBrand: z.lazy(() => SortOrderSchema).optional(),
-  cardLast4: z.lazy(() => SortOrderSchema).optional(),
-  createdAt: z.lazy(() => SortOrderSchema).optional(),
-  updatedAt: z.lazy(() => SortOrderSchema).optional()
-}).strict();
-
-export const SubscriptionMinOrderByAggregateInputSchema: z.ZodType<Prisma.SubscriptionMinOrderByAggregateInput> = z.object({
-  id: z.lazy(() => SortOrderSchema).optional(),
-  userId: z.lazy(() => SortOrderSchema).optional(),
-  planId: z.lazy(() => SortOrderSchema).optional(),
-  status: z.lazy(() => SortOrderSchema).optional(),
-  lemonSqueezyId: z.lazy(() => SortOrderSchema).optional(),
-  lemonSubscriptionItemId: z.lazy(() => SortOrderSchema).optional(),
-  lemonCustomerId: z.lazy(() => SortOrderSchema).optional(),
-  lemonOrderId: z.lazy(() => SortOrderSchema).optional(),
-  lemonProductId: z.lazy(() => SortOrderSchema).optional(),
-  lemonVariantId: z.lazy(() => SortOrderSchema).optional(),
-  renewsAt: z.lazy(() => SortOrderSchema).optional(),
-  endsAt: z.lazy(() => SortOrderSchema).optional(),
-  paymentMethod: z.lazy(() => SortOrderSchema).optional(),
-  cardBrand: z.lazy(() => SortOrderSchema).optional(),
-  cardLast4: z.lazy(() => SortOrderSchema).optional(),
-  createdAt: z.lazy(() => SortOrderSchema).optional(),
-  updatedAt: z.lazy(() => SortOrderSchema).optional()
-}).strict();
-
-export const EnumSubscriptionStatusWithAggregatesFilterSchema: z.ZodType<Prisma.EnumSubscriptionStatusWithAggregatesFilter> = z.object({
-  equals: z.lazy(() => SubscriptionStatusSchema).optional(),
-  in: z.lazy(() => SubscriptionStatusSchema).array().optional(),
-  notIn: z.lazy(() => SubscriptionStatusSchema).array().optional(),
-  not: z.union([ z.lazy(() => SubscriptionStatusSchema),z.lazy(() => NestedEnumSubscriptionStatusWithAggregatesFilterSchema) ]).optional(),
-  _count: z.lazy(() => NestedIntFilterSchema).optional(),
-  _min: z.lazy(() => NestedEnumSubscriptionStatusFilterSchema).optional(),
-  _max: z.lazy(() => NestedEnumSubscriptionStatusFilterSchema).optional()
-}).strict();
-
-export const DateTimeNullableWithAggregatesFilterSchema: z.ZodType<Prisma.DateTimeNullableWithAggregatesFilter> = z.object({
-  equals: z.coerce.date().optional().nullable(),
-  in: z.coerce.date().array().optional().nullable(),
-  notIn: z.coerce.date().array().optional().nullable(),
-  lt: z.coerce.date().optional(),
-  lte: z.coerce.date().optional(),
-  gt: z.coerce.date().optional(),
-  gte: z.coerce.date().optional(),
-  not: z.union([ z.coerce.date(),z.lazy(() => NestedDateTimeNullableWithAggregatesFilterSchema) ]).optional().nullable(),
-  _count: z.lazy(() => NestedIntNullableFilterSchema).optional(),
-  _min: z.lazy(() => NestedDateTimeNullableFilterSchema).optional(),
-  _max: z.lazy(() => NestedDateTimeNullableFilterSchema).optional()
-}).strict();
-
-export const EnumSubscriptionPaymentMethodWithAggregatesFilterSchema: z.ZodType<Prisma.EnumSubscriptionPaymentMethodWithAggregatesFilter> = z.object({
-  equals: z.lazy(() => SubscriptionPaymentMethodSchema).optional(),
-  in: z.lazy(() => SubscriptionPaymentMethodSchema).array().optional(),
-  notIn: z.lazy(() => SubscriptionPaymentMethodSchema).array().optional(),
-  not: z.union([ z.lazy(() => SubscriptionPaymentMethodSchema),z.lazy(() => NestedEnumSubscriptionPaymentMethodWithAggregatesFilterSchema) ]).optional(),
-  _count: z.lazy(() => NestedIntFilterSchema).optional(),
-  _min: z.lazy(() => NestedEnumSubscriptionPaymentMethodFilterSchema).optional(),
-  _max: z.lazy(() => NestedEnumSubscriptionPaymentMethodFilterSchema).optional()
-}).strict();
-
-export const JsonNullableFilterSchema: z.ZodType<Prisma.JsonNullableFilter> = z.object({
-  equals: InputJsonValueSchema.optional(),
-  path: z.string().array().optional(),
-  mode: z.lazy(() => QueryModeSchema).optional(),
-  string_contains: z.string().optional(),
-  string_starts_with: z.string().optional(),
-  string_ends_with: z.string().optional(),
-  array_starts_with: InputJsonValueSchema.optional().nullable(),
-  array_ends_with: InputJsonValueSchema.optional().nullable(),
-  array_contains: InputJsonValueSchema.optional().nullable(),
-  lt: InputJsonValueSchema.optional(),
-  lte: InputJsonValueSchema.optional(),
-  gt: InputJsonValueSchema.optional(),
-  gte: InputJsonValueSchema.optional(),
-  not: InputJsonValueSchema.optional()
-}).strict();
-
-export const BoolFilterSchema: z.ZodType<Prisma.BoolFilter> = z.object({
-  equals: z.boolean().optional(),
-  not: z.union([ z.boolean(),z.lazy(() => NestedBoolFilterSchema) ]).optional(),
-}).strict();
-
-export const DecimalFilterSchema: z.ZodType<Prisma.DecimalFilter> = z.object({
-  equals: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  in: z.union([z.number().array(),z.string().array(),z.instanceof(Decimal).array(),z.instanceof(Prisma.Decimal).array(),DecimalJsLikeSchema.array(),]).refine((v) => Array.isArray(v) && (v as any[]).every((v) => isValidDecimalInput(v)), { message: 'Must be a Decimal' }).optional(),
-  notIn: z.union([z.number().array(),z.string().array(),z.instanceof(Decimal).array(),z.instanceof(Prisma.Decimal).array(),DecimalJsLikeSchema.array(),]).refine((v) => Array.isArray(v) && (v as any[]).every((v) => isValidDecimalInput(v)), { message: 'Must be a Decimal' }).optional(),
-  lt: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  lte: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  gt: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  gte: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  not: z.union([ z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }),z.lazy(() => NestedDecimalFilterSchema) ]).optional(),
-}).strict();
-
-export const SubscriptionListRelationFilterSchema: z.ZodType<Prisma.SubscriptionListRelationFilter> = z.object({
-  every: z.lazy(() => SubscriptionWhereInputSchema).optional(),
-  some: z.lazy(() => SubscriptionWhereInputSchema).optional(),
-  none: z.lazy(() => SubscriptionWhereInputSchema).optional()
-}).strict();
-
-export const SubscriptionOrderByRelationAggregateInputSchema: z.ZodType<Prisma.SubscriptionOrderByRelationAggregateInput> = z.object({
-  _count: z.lazy(() => SortOrderSchema).optional()
-}).strict();
-
-export const PlanCountOrderByAggregateInputSchema: z.ZodType<Prisma.PlanCountOrderByAggregateInput> = z.object({
-  id: z.lazy(() => SortOrderSchema).optional(),
-  title: z.lazy(() => SortOrderSchema).optional(),
-  name: z.lazy(() => SortOrderSchema).optional(),
-  description: z.lazy(() => SortOrderSchema).optional(),
-  content: z.lazy(() => SortOrderSchema).optional(),
-  available: z.lazy(() => SortOrderSchema).optional(),
-  price: z.lazy(() => SortOrderSchema).optional(),
-  lemonSqueezyProductId: z.lazy(() => SortOrderSchema).optional(),
-  lemonSqueezyVariantId: z.lazy(() => SortOrderSchema).optional(),
-  createdAt: z.lazy(() => SortOrderSchema).optional(),
-  updatedAt: z.lazy(() => SortOrderSchema).optional()
-}).strict();
-
-export const PlanAvgOrderByAggregateInputSchema: z.ZodType<Prisma.PlanAvgOrderByAggregateInput> = z.object({
-  price: z.lazy(() => SortOrderSchema).optional()
-}).strict();
-
-export const PlanMaxOrderByAggregateInputSchema: z.ZodType<Prisma.PlanMaxOrderByAggregateInput> = z.object({
-  id: z.lazy(() => SortOrderSchema).optional(),
-  title: z.lazy(() => SortOrderSchema).optional(),
-  name: z.lazy(() => SortOrderSchema).optional(),
-  description: z.lazy(() => SortOrderSchema).optional(),
-  available: z.lazy(() => SortOrderSchema).optional(),
-  price: z.lazy(() => SortOrderSchema).optional(),
-  lemonSqueezyProductId: z.lazy(() => SortOrderSchema).optional(),
-  lemonSqueezyVariantId: z.lazy(() => SortOrderSchema).optional(),
-  createdAt: z.lazy(() => SortOrderSchema).optional(),
-  updatedAt: z.lazy(() => SortOrderSchema).optional()
-}).strict();
-
-export const PlanMinOrderByAggregateInputSchema: z.ZodType<Prisma.PlanMinOrderByAggregateInput> = z.object({
-  id: z.lazy(() => SortOrderSchema).optional(),
-  title: z.lazy(() => SortOrderSchema).optional(),
-  name: z.lazy(() => SortOrderSchema).optional(),
-  description: z.lazy(() => SortOrderSchema).optional(),
-  available: z.lazy(() => SortOrderSchema).optional(),
-  price: z.lazy(() => SortOrderSchema).optional(),
-  lemonSqueezyProductId: z.lazy(() => SortOrderSchema).optional(),
-  lemonSqueezyVariantId: z.lazy(() => SortOrderSchema).optional(),
-  createdAt: z.lazy(() => SortOrderSchema).optional(),
-  updatedAt: z.lazy(() => SortOrderSchema).optional()
-}).strict();
-
-export const PlanSumOrderByAggregateInputSchema: z.ZodType<Prisma.PlanSumOrderByAggregateInput> = z.object({
-  price: z.lazy(() => SortOrderSchema).optional()
-}).strict();
-
-export const JsonNullableWithAggregatesFilterSchema: z.ZodType<Prisma.JsonNullableWithAggregatesFilter> = z.object({
-  equals: InputJsonValueSchema.optional(),
-  path: z.string().array().optional(),
-  mode: z.lazy(() => QueryModeSchema).optional(),
-  string_contains: z.string().optional(),
-  string_starts_with: z.string().optional(),
-  string_ends_with: z.string().optional(),
-  array_starts_with: InputJsonValueSchema.optional().nullable(),
-  array_ends_with: InputJsonValueSchema.optional().nullable(),
-  array_contains: InputJsonValueSchema.optional().nullable(),
-  lt: InputJsonValueSchema.optional(),
-  lte: InputJsonValueSchema.optional(),
-  gt: InputJsonValueSchema.optional(),
-  gte: InputJsonValueSchema.optional(),
-  not: InputJsonValueSchema.optional(),
-  _count: z.lazy(() => NestedIntNullableFilterSchema).optional(),
-  _min: z.lazy(() => NestedJsonNullableFilterSchema).optional(),
-  _max: z.lazy(() => NestedJsonNullableFilterSchema).optional()
-}).strict();
-
 export const BoolWithAggregatesFilterSchema: z.ZodType<Prisma.BoolWithAggregatesFilter> = z.object({
   equals: z.boolean().optional(),
   not: z.union([ z.boolean(),z.lazy(() => NestedBoolWithAggregatesFilterSchema) ]).optional(),
   _count: z.lazy(() => NestedIntFilterSchema).optional(),
   _min: z.lazy(() => NestedBoolFilterSchema).optional(),
   _max: z.lazy(() => NestedBoolFilterSchema).optional()
-}).strict();
-
-export const DecimalWithAggregatesFilterSchema: z.ZodType<Prisma.DecimalWithAggregatesFilter> = z.object({
-  equals: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  in: z.union([z.number().array(),z.string().array(),z.instanceof(Decimal).array(),z.instanceof(Prisma.Decimal).array(),DecimalJsLikeSchema.array(),]).refine((v) => Array.isArray(v) && (v as any[]).every((v) => isValidDecimalInput(v)), { message: 'Must be a Decimal' }).optional(),
-  notIn: z.union([z.number().array(),z.string().array(),z.instanceof(Decimal).array(),z.instanceof(Prisma.Decimal).array(),DecimalJsLikeSchema.array(),]).refine((v) => Array.isArray(v) && (v as any[]).every((v) => isValidDecimalInput(v)), { message: 'Must be a Decimal' }).optional(),
-  lt: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  lte: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  gt: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  gte: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  not: z.union([ z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }),z.lazy(() => NestedDecimalWithAggregatesFilterSchema) ]).optional(),
-  _count: z.lazy(() => NestedIntFilterSchema).optional(),
-  _avg: z.lazy(() => NestedDecimalFilterSchema).optional(),
-  _sum: z.lazy(() => NestedDecimalFilterSchema).optional(),
-  _min: z.lazy(() => NestedDecimalFilterSchema).optional(),
-  _max: z.lazy(() => NestedDecimalFilterSchema).optional()
 }).strict();
 
 export const JsonFilterSchema: z.ZodType<Prisma.JsonFilter> = z.object({
@@ -2053,32 +1053,36 @@ export const JsonFilterSchema: z.ZodType<Prisma.JsonFilter> = z.object({
   not: InputJsonValueSchema.optional()
 }).strict();
 
-export const WebhookEventCountOrderByAggregateInputSchema: z.ZodType<Prisma.WebhookEventCountOrderByAggregateInput> = z.object({
-  id: z.lazy(() => SortOrderSchema).optional(),
-  eventId: z.lazy(() => SortOrderSchema).optional(),
-  eventName: z.lazy(() => SortOrderSchema).optional(),
-  resourceId: z.lazy(() => SortOrderSchema).optional(),
-  processedAt: z.lazy(() => SortOrderSchema).optional(),
-  payload: z.lazy(() => SortOrderSchema).optional(),
-  createdAt: z.lazy(() => SortOrderSchema).optional()
+export const SiteScalarRelationFilterSchema: z.ZodType<Prisma.SiteScalarRelationFilter> = z.object({
+  is: z.lazy(() => SiteWhereInputSchema).optional(),
+  isNot: z.lazy(() => SiteWhereInputSchema).optional()
 }).strict();
 
-export const WebhookEventMaxOrderByAggregateInputSchema: z.ZodType<Prisma.WebhookEventMaxOrderByAggregateInput> = z.object({
-  id: z.lazy(() => SortOrderSchema).optional(),
-  eventId: z.lazy(() => SortOrderSchema).optional(),
-  eventName: z.lazy(() => SortOrderSchema).optional(),
-  resourceId: z.lazy(() => SortOrderSchema).optional(),
-  processedAt: z.lazy(() => SortOrderSchema).optional(),
-  createdAt: z.lazy(() => SortOrderSchema).optional()
+export const SiteContentSiteIdPageSlugCompoundUniqueInputSchema: z.ZodType<Prisma.SiteContentSiteIdPageSlugCompoundUniqueInput> = z.object({
+  siteId: z.string(),
+  pageSlug: z.string()
 }).strict();
 
-export const WebhookEventMinOrderByAggregateInputSchema: z.ZodType<Prisma.WebhookEventMinOrderByAggregateInput> = z.object({
+export const SiteContentCountOrderByAggregateInputSchema: z.ZodType<Prisma.SiteContentCountOrderByAggregateInput> = z.object({
   id: z.lazy(() => SortOrderSchema).optional(),
-  eventId: z.lazy(() => SortOrderSchema).optional(),
-  eventName: z.lazy(() => SortOrderSchema).optional(),
-  resourceId: z.lazy(() => SortOrderSchema).optional(),
-  processedAt: z.lazy(() => SortOrderSchema).optional(),
-  createdAt: z.lazy(() => SortOrderSchema).optional()
+  siteId: z.lazy(() => SortOrderSchema).optional(),
+  pageSlug: z.lazy(() => SortOrderSchema).optional(),
+  content: z.lazy(() => SortOrderSchema).optional(),
+  updatedAt: z.lazy(() => SortOrderSchema).optional()
+}).strict();
+
+export const SiteContentMaxOrderByAggregateInputSchema: z.ZodType<Prisma.SiteContentMaxOrderByAggregateInput> = z.object({
+  id: z.lazy(() => SortOrderSchema).optional(),
+  siteId: z.lazy(() => SortOrderSchema).optional(),
+  pageSlug: z.lazy(() => SortOrderSchema).optional(),
+  updatedAt: z.lazy(() => SortOrderSchema).optional()
+}).strict();
+
+export const SiteContentMinOrderByAggregateInputSchema: z.ZodType<Prisma.SiteContentMinOrderByAggregateInput> = z.object({
+  id: z.lazy(() => SortOrderSchema).optional(),
+  siteId: z.lazy(() => SortOrderSchema).optional(),
+  pageSlug: z.lazy(() => SortOrderSchema).optional(),
+  updatedAt: z.lazy(() => SortOrderSchema).optional()
 }).strict();
 
 export const JsonWithAggregatesFilterSchema: z.ZodType<Prisma.JsonWithAggregatesFilter> = z.object({
@@ -2101,376 +1105,236 @@ export const JsonWithAggregatesFilterSchema: z.ZodType<Prisma.JsonWithAggregates
   _max: z.lazy(() => NestedJsonFilterSchema).optional()
 }).strict();
 
-export const EnumPaymentStatusFilterSchema: z.ZodType<Prisma.EnumPaymentStatusFilter> = z.object({
-  equals: z.lazy(() => PaymentStatusSchema).optional(),
-  in: z.lazy(() => PaymentStatusSchema).array().optional(),
-  notIn: z.lazy(() => PaymentStatusSchema).array().optional(),
-  not: z.union([ z.lazy(() => PaymentStatusSchema),z.lazy(() => NestedEnumPaymentStatusFilterSchema) ]).optional(),
+export const JsonNullableFilterSchema: z.ZodType<Prisma.JsonNullableFilter> = z.object({
+  equals: InputJsonValueSchema.optional(),
+  path: z.string().array().optional(),
+  mode: z.lazy(() => QueryModeSchema).optional(),
+  string_contains: z.string().optional(),
+  string_starts_with: z.string().optional(),
+  string_ends_with: z.string().optional(),
+  array_starts_with: InputJsonValueSchema.optional().nullable(),
+  array_ends_with: InputJsonValueSchema.optional().nullable(),
+  array_contains: InputJsonValueSchema.optional().nullable(),
+  lt: InputJsonValueSchema.optional(),
+  lte: InputJsonValueSchema.optional(),
+  gt: InputJsonValueSchema.optional(),
+  gte: InputJsonValueSchema.optional(),
+  not: InputJsonValueSchema.optional()
 }).strict();
 
-export const IntFilterSchema: z.ZodType<Prisma.IntFilter> = z.object({
-  equals: z.number().optional(),
-  in: z.number().array().optional(),
-  notIn: z.number().array().optional(),
-  lt: z.number().optional(),
-  lte: z.number().optional(),
-  gt: z.number().optional(),
-  gte: z.number().optional(),
-  not: z.union([ z.number(),z.lazy(() => NestedIntFilterSchema) ]).optional(),
-}).strict();
-
-export const PaymentHistoryCountOrderByAggregateInputSchema: z.ZodType<Prisma.PaymentHistoryCountOrderByAggregateInput> = z.object({
-  id: z.lazy(() => SortOrderSchema).optional(),
-  userId: z.lazy(() => SortOrderSchema).optional(),
-  invoiceId: z.lazy(() => SortOrderSchema).optional(),
-  subscriptionId: z.lazy(() => SortOrderSchema).optional(),
-  customerId: z.lazy(() => SortOrderSchema).optional(),
-  userEmail: z.lazy(() => SortOrderSchema).optional(),
-  billingReason: z.lazy(() => SortOrderSchema).optional(),
-  status: z.lazy(() => SortOrderSchema).optional(),
-  statusFormatted: z.lazy(() => SortOrderSchema).optional(),
-  currency: z.lazy(() => SortOrderSchema).optional(),
-  currencyRate: z.lazy(() => SortOrderSchema).optional(),
-  subtotal: z.lazy(() => SortOrderSchema).optional(),
-  discountTotal: z.lazy(() => SortOrderSchema).optional(),
-  tax: z.lazy(() => SortOrderSchema).optional(),
-  taxInclusive: z.lazy(() => SortOrderSchema).optional(),
-  total: z.lazy(() => SortOrderSchema).optional(),
-  refundedAmount: z.lazy(() => SortOrderSchema).optional(),
-  subtotalUsd: z.lazy(() => SortOrderSchema).optional(),
-  discountTotalUsd: z.lazy(() => SortOrderSchema).optional(),
-  taxUsd: z.lazy(() => SortOrderSchema).optional(),
-  totalUsd: z.lazy(() => SortOrderSchema).optional(),
-  refundedAmountUsd: z.lazy(() => SortOrderSchema).optional(),
-  cardBrand: z.lazy(() => SortOrderSchema).optional(),
-  cardLastFour: z.lazy(() => SortOrderSchema).optional(),
-  invoiceUrl: z.lazy(() => SortOrderSchema).optional(),
-  testMode: z.lazy(() => SortOrderSchema).optional(),
-  refundedAt: z.lazy(() => SortOrderSchema).optional(),
-  createdAt: z.lazy(() => SortOrderSchema).optional(),
+export const GlobalSettingCountOrderByAggregateInputSchema: z.ZodType<Prisma.GlobalSettingCountOrderByAggregateInput> = z.object({
+  siteId: z.lazy(() => SortOrderSchema).optional(),
+  headerConfig: z.lazy(() => SortOrderSchema).optional(),
+  footerConfig: z.lazy(() => SortOrderSchema).optional(),
+  popupConfig: z.lazy(() => SortOrderSchema).optional(),
+  scripts: z.lazy(() => SortOrderSchema).optional(),
   updatedAt: z.lazy(() => SortOrderSchema).optional()
 }).strict();
 
-export const PaymentHistoryAvgOrderByAggregateInputSchema: z.ZodType<Prisma.PaymentHistoryAvgOrderByAggregateInput> = z.object({
-  subtotal: z.lazy(() => SortOrderSchema).optional(),
-  discountTotal: z.lazy(() => SortOrderSchema).optional(),
-  tax: z.lazy(() => SortOrderSchema).optional(),
-  total: z.lazy(() => SortOrderSchema).optional(),
-  refundedAmount: z.lazy(() => SortOrderSchema).optional(),
-  subtotalUsd: z.lazy(() => SortOrderSchema).optional(),
-  discountTotalUsd: z.lazy(() => SortOrderSchema).optional(),
-  taxUsd: z.lazy(() => SortOrderSchema).optional(),
-  totalUsd: z.lazy(() => SortOrderSchema).optional(),
-  refundedAmountUsd: z.lazy(() => SortOrderSchema).optional()
-}).strict();
-
-export const PaymentHistoryMaxOrderByAggregateInputSchema: z.ZodType<Prisma.PaymentHistoryMaxOrderByAggregateInput> = z.object({
-  id: z.lazy(() => SortOrderSchema).optional(),
-  userId: z.lazy(() => SortOrderSchema).optional(),
-  invoiceId: z.lazy(() => SortOrderSchema).optional(),
-  subscriptionId: z.lazy(() => SortOrderSchema).optional(),
-  customerId: z.lazy(() => SortOrderSchema).optional(),
-  userEmail: z.lazy(() => SortOrderSchema).optional(),
-  billingReason: z.lazy(() => SortOrderSchema).optional(),
-  status: z.lazy(() => SortOrderSchema).optional(),
-  statusFormatted: z.lazy(() => SortOrderSchema).optional(),
-  currency: z.lazy(() => SortOrderSchema).optional(),
-  currencyRate: z.lazy(() => SortOrderSchema).optional(),
-  subtotal: z.lazy(() => SortOrderSchema).optional(),
-  discountTotal: z.lazy(() => SortOrderSchema).optional(),
-  tax: z.lazy(() => SortOrderSchema).optional(),
-  taxInclusive: z.lazy(() => SortOrderSchema).optional(),
-  total: z.lazy(() => SortOrderSchema).optional(),
-  refundedAmount: z.lazy(() => SortOrderSchema).optional(),
-  subtotalUsd: z.lazy(() => SortOrderSchema).optional(),
-  discountTotalUsd: z.lazy(() => SortOrderSchema).optional(),
-  taxUsd: z.lazy(() => SortOrderSchema).optional(),
-  totalUsd: z.lazy(() => SortOrderSchema).optional(),
-  refundedAmountUsd: z.lazy(() => SortOrderSchema).optional(),
-  cardBrand: z.lazy(() => SortOrderSchema).optional(),
-  cardLastFour: z.lazy(() => SortOrderSchema).optional(),
-  invoiceUrl: z.lazy(() => SortOrderSchema).optional(),
-  testMode: z.lazy(() => SortOrderSchema).optional(),
-  refundedAt: z.lazy(() => SortOrderSchema).optional(),
-  createdAt: z.lazy(() => SortOrderSchema).optional(),
+export const GlobalSettingMaxOrderByAggregateInputSchema: z.ZodType<Prisma.GlobalSettingMaxOrderByAggregateInput> = z.object({
+  siteId: z.lazy(() => SortOrderSchema).optional(),
+  scripts: z.lazy(() => SortOrderSchema).optional(),
   updatedAt: z.lazy(() => SortOrderSchema).optional()
 }).strict();
 
-export const PaymentHistoryMinOrderByAggregateInputSchema: z.ZodType<Prisma.PaymentHistoryMinOrderByAggregateInput> = z.object({
-  id: z.lazy(() => SortOrderSchema).optional(),
-  userId: z.lazy(() => SortOrderSchema).optional(),
-  invoiceId: z.lazy(() => SortOrderSchema).optional(),
-  subscriptionId: z.lazy(() => SortOrderSchema).optional(),
-  customerId: z.lazy(() => SortOrderSchema).optional(),
-  userEmail: z.lazy(() => SortOrderSchema).optional(),
-  billingReason: z.lazy(() => SortOrderSchema).optional(),
-  status: z.lazy(() => SortOrderSchema).optional(),
-  statusFormatted: z.lazy(() => SortOrderSchema).optional(),
-  currency: z.lazy(() => SortOrderSchema).optional(),
-  currencyRate: z.lazy(() => SortOrderSchema).optional(),
-  subtotal: z.lazy(() => SortOrderSchema).optional(),
-  discountTotal: z.lazy(() => SortOrderSchema).optional(),
-  tax: z.lazy(() => SortOrderSchema).optional(),
-  taxInclusive: z.lazy(() => SortOrderSchema).optional(),
-  total: z.lazy(() => SortOrderSchema).optional(),
-  refundedAmount: z.lazy(() => SortOrderSchema).optional(),
-  subtotalUsd: z.lazy(() => SortOrderSchema).optional(),
-  discountTotalUsd: z.lazy(() => SortOrderSchema).optional(),
-  taxUsd: z.lazy(() => SortOrderSchema).optional(),
-  totalUsd: z.lazy(() => SortOrderSchema).optional(),
-  refundedAmountUsd: z.lazy(() => SortOrderSchema).optional(),
-  cardBrand: z.lazy(() => SortOrderSchema).optional(),
-  cardLastFour: z.lazy(() => SortOrderSchema).optional(),
-  invoiceUrl: z.lazy(() => SortOrderSchema).optional(),
-  testMode: z.lazy(() => SortOrderSchema).optional(),
-  refundedAt: z.lazy(() => SortOrderSchema).optional(),
-  createdAt: z.lazy(() => SortOrderSchema).optional(),
+export const GlobalSettingMinOrderByAggregateInputSchema: z.ZodType<Prisma.GlobalSettingMinOrderByAggregateInput> = z.object({
+  siteId: z.lazy(() => SortOrderSchema).optional(),
+  scripts: z.lazy(() => SortOrderSchema).optional(),
   updatedAt: z.lazy(() => SortOrderSchema).optional()
 }).strict();
 
-export const PaymentHistorySumOrderByAggregateInputSchema: z.ZodType<Prisma.PaymentHistorySumOrderByAggregateInput> = z.object({
-  subtotal: z.lazy(() => SortOrderSchema).optional(),
-  discountTotal: z.lazy(() => SortOrderSchema).optional(),
-  tax: z.lazy(() => SortOrderSchema).optional(),
-  total: z.lazy(() => SortOrderSchema).optional(),
-  refundedAmount: z.lazy(() => SortOrderSchema).optional(),
-  subtotalUsd: z.lazy(() => SortOrderSchema).optional(),
-  discountTotalUsd: z.lazy(() => SortOrderSchema).optional(),
-  taxUsd: z.lazy(() => SortOrderSchema).optional(),
-  totalUsd: z.lazy(() => SortOrderSchema).optional(),
-  refundedAmountUsd: z.lazy(() => SortOrderSchema).optional()
+export const JsonNullableWithAggregatesFilterSchema: z.ZodType<Prisma.JsonNullableWithAggregatesFilter> = z.object({
+  equals: InputJsonValueSchema.optional(),
+  path: z.string().array().optional(),
+  mode: z.lazy(() => QueryModeSchema).optional(),
+  string_contains: z.string().optional(),
+  string_starts_with: z.string().optional(),
+  string_ends_with: z.string().optional(),
+  array_starts_with: InputJsonValueSchema.optional().nullable(),
+  array_ends_with: InputJsonValueSchema.optional().nullable(),
+  array_contains: InputJsonValueSchema.optional().nullable(),
+  lt: InputJsonValueSchema.optional(),
+  lte: InputJsonValueSchema.optional(),
+  gt: InputJsonValueSchema.optional(),
+  gte: InputJsonValueSchema.optional(),
+  not: InputJsonValueSchema.optional(),
+  _count: z.lazy(() => NestedIntNullableFilterSchema).optional(),
+  _min: z.lazy(() => NestedJsonNullableFilterSchema).optional(),
+  _max: z.lazy(() => NestedJsonNullableFilterSchema).optional()
 }).strict();
 
-export const EnumPaymentStatusWithAggregatesFilterSchema: z.ZodType<Prisma.EnumPaymentStatusWithAggregatesFilter> = z.object({
-  equals: z.lazy(() => PaymentStatusSchema).optional(),
-  in: z.lazy(() => PaymentStatusSchema).array().optional(),
-  notIn: z.lazy(() => PaymentStatusSchema).array().optional(),
-  not: z.union([ z.lazy(() => PaymentStatusSchema),z.lazy(() => NestedEnumPaymentStatusWithAggregatesFilterSchema) ]).optional(),
-  _count: z.lazy(() => NestedIntFilterSchema).optional(),
-  _min: z.lazy(() => NestedEnumPaymentStatusFilterSchema).optional(),
-  _max: z.lazy(() => NestedEnumPaymentStatusFilterSchema).optional()
+export const SiteCreateNestedManyWithoutUserInputSchema: z.ZodType<Prisma.SiteCreateNestedManyWithoutUserInput> = z.object({
+  create: z.union([ z.lazy(() => SiteCreateWithoutUserInputSchema),z.lazy(() => SiteCreateWithoutUserInputSchema).array(),z.lazy(() => SiteUncheckedCreateWithoutUserInputSchema),z.lazy(() => SiteUncheckedCreateWithoutUserInputSchema).array() ]).optional(),
+  connectOrCreate: z.union([ z.lazy(() => SiteCreateOrConnectWithoutUserInputSchema),z.lazy(() => SiteCreateOrConnectWithoutUserInputSchema).array() ]).optional(),
+  createMany: z.lazy(() => SiteCreateManyUserInputEnvelopeSchema).optional(),
+  connect: z.union([ z.lazy(() => SiteWhereUniqueInputSchema),z.lazy(() => SiteWhereUniqueInputSchema).array() ]).optional(),
 }).strict();
 
-export const IntWithAggregatesFilterSchema: z.ZodType<Prisma.IntWithAggregatesFilter> = z.object({
-  equals: z.number().optional(),
-  in: z.number().array().optional(),
-  notIn: z.number().array().optional(),
-  lt: z.number().optional(),
-  lte: z.number().optional(),
-  gt: z.number().optional(),
-  gte: z.number().optional(),
-  not: z.union([ z.number(),z.lazy(() => NestedIntWithAggregatesFilterSchema) ]).optional(),
-  _count: z.lazy(() => NestedIntFilterSchema).optional(),
-  _avg: z.lazy(() => NestedFloatFilterSchema).optional(),
-  _sum: z.lazy(() => NestedIntFilterSchema).optional(),
-  _min: z.lazy(() => NestedIntFilterSchema).optional(),
-  _max: z.lazy(() => NestedIntFilterSchema).optional()
-}).strict();
-
-export const SubscriptionCreateNestedOneWithoutUserInputSchema: z.ZodType<Prisma.SubscriptionCreateNestedOneWithoutUserInput> = z.object({
-  create: z.union([ z.lazy(() => SubscriptionCreateWithoutUserInputSchema),z.lazy(() => SubscriptionUncheckedCreateWithoutUserInputSchema) ]).optional(),
-  connectOrCreate: z.lazy(() => SubscriptionCreateOrConnectWithoutUserInputSchema).optional(),
-  connect: z.lazy(() => SubscriptionWhereUniqueInputSchema).optional()
-}).strict();
-
-export const PaymentHistoryCreateNestedManyWithoutUserInputSchema: z.ZodType<Prisma.PaymentHistoryCreateNestedManyWithoutUserInput> = z.object({
-  create: z.union([ z.lazy(() => PaymentHistoryCreateWithoutUserInputSchema),z.lazy(() => PaymentHistoryCreateWithoutUserInputSchema).array(),z.lazy(() => PaymentHistoryUncheckedCreateWithoutUserInputSchema),z.lazy(() => PaymentHistoryUncheckedCreateWithoutUserInputSchema).array() ]).optional(),
-  connectOrCreate: z.union([ z.lazy(() => PaymentHistoryCreateOrConnectWithoutUserInputSchema),z.lazy(() => PaymentHistoryCreateOrConnectWithoutUserInputSchema).array() ]).optional(),
-  createMany: z.lazy(() => PaymentHistoryCreateManyUserInputEnvelopeSchema).optional(),
-  connect: z.union([ z.lazy(() => PaymentHistoryWhereUniqueInputSchema),z.lazy(() => PaymentHistoryWhereUniqueInputSchema).array() ]).optional(),
-}).strict();
-
-export const SubscriptionUncheckedCreateNestedOneWithoutUserInputSchema: z.ZodType<Prisma.SubscriptionUncheckedCreateNestedOneWithoutUserInput> = z.object({
-  create: z.union([ z.lazy(() => SubscriptionCreateWithoutUserInputSchema),z.lazy(() => SubscriptionUncheckedCreateWithoutUserInputSchema) ]).optional(),
-  connectOrCreate: z.lazy(() => SubscriptionCreateOrConnectWithoutUserInputSchema).optional(),
-  connect: z.lazy(() => SubscriptionWhereUniqueInputSchema).optional()
-}).strict();
-
-export const PaymentHistoryUncheckedCreateNestedManyWithoutUserInputSchema: z.ZodType<Prisma.PaymentHistoryUncheckedCreateNestedManyWithoutUserInput> = z.object({
-  create: z.union([ z.lazy(() => PaymentHistoryCreateWithoutUserInputSchema),z.lazy(() => PaymentHistoryCreateWithoutUserInputSchema).array(),z.lazy(() => PaymentHistoryUncheckedCreateWithoutUserInputSchema),z.lazy(() => PaymentHistoryUncheckedCreateWithoutUserInputSchema).array() ]).optional(),
-  connectOrCreate: z.union([ z.lazy(() => PaymentHistoryCreateOrConnectWithoutUserInputSchema),z.lazy(() => PaymentHistoryCreateOrConnectWithoutUserInputSchema).array() ]).optional(),
-  createMany: z.lazy(() => PaymentHistoryCreateManyUserInputEnvelopeSchema).optional(),
-  connect: z.union([ z.lazy(() => PaymentHistoryWhereUniqueInputSchema),z.lazy(() => PaymentHistoryWhereUniqueInputSchema).array() ]).optional(),
+export const SiteUncheckedCreateNestedManyWithoutUserInputSchema: z.ZodType<Prisma.SiteUncheckedCreateNestedManyWithoutUserInput> = z.object({
+  create: z.union([ z.lazy(() => SiteCreateWithoutUserInputSchema),z.lazy(() => SiteCreateWithoutUserInputSchema).array(),z.lazy(() => SiteUncheckedCreateWithoutUserInputSchema),z.lazy(() => SiteUncheckedCreateWithoutUserInputSchema).array() ]).optional(),
+  connectOrCreate: z.union([ z.lazy(() => SiteCreateOrConnectWithoutUserInputSchema),z.lazy(() => SiteCreateOrConnectWithoutUserInputSchema).array() ]).optional(),
+  createMany: z.lazy(() => SiteCreateManyUserInputEnvelopeSchema).optional(),
+  connect: z.union([ z.lazy(() => SiteWhereUniqueInputSchema),z.lazy(() => SiteWhereUniqueInputSchema).array() ]).optional(),
 }).strict();
 
 export const StringFieldUpdateOperationsInputSchema: z.ZodType<Prisma.StringFieldUpdateOperationsInput> = z.object({
   set: z.string().optional()
 }).strict();
 
-export const NullableStringFieldUpdateOperationsInputSchema: z.ZodType<Prisma.NullableStringFieldUpdateOperationsInput> = z.object({
-  set: z.string().optional().nullable()
-}).strict();
-
 export const DateTimeFieldUpdateOperationsInputSchema: z.ZodType<Prisma.DateTimeFieldUpdateOperationsInput> = z.object({
   set: z.coerce.date().optional()
 }).strict();
 
-export const SubscriptionUpdateOneWithoutUserNestedInputSchema: z.ZodType<Prisma.SubscriptionUpdateOneWithoutUserNestedInput> = z.object({
-  create: z.union([ z.lazy(() => SubscriptionCreateWithoutUserInputSchema),z.lazy(() => SubscriptionUncheckedCreateWithoutUserInputSchema) ]).optional(),
-  connectOrCreate: z.lazy(() => SubscriptionCreateOrConnectWithoutUserInputSchema).optional(),
-  upsert: z.lazy(() => SubscriptionUpsertWithoutUserInputSchema).optional(),
-  disconnect: z.union([ z.boolean(),z.lazy(() => SubscriptionWhereInputSchema) ]).optional(),
-  delete: z.union([ z.boolean(),z.lazy(() => SubscriptionWhereInputSchema) ]).optional(),
-  connect: z.lazy(() => SubscriptionWhereUniqueInputSchema).optional(),
-  update: z.union([ z.lazy(() => SubscriptionUpdateToOneWithWhereWithoutUserInputSchema),z.lazy(() => SubscriptionUpdateWithoutUserInputSchema),z.lazy(() => SubscriptionUncheckedUpdateWithoutUserInputSchema) ]).optional(),
+export const SiteUpdateManyWithoutUserNestedInputSchema: z.ZodType<Prisma.SiteUpdateManyWithoutUserNestedInput> = z.object({
+  create: z.union([ z.lazy(() => SiteCreateWithoutUserInputSchema),z.lazy(() => SiteCreateWithoutUserInputSchema).array(),z.lazy(() => SiteUncheckedCreateWithoutUserInputSchema),z.lazy(() => SiteUncheckedCreateWithoutUserInputSchema).array() ]).optional(),
+  connectOrCreate: z.union([ z.lazy(() => SiteCreateOrConnectWithoutUserInputSchema),z.lazy(() => SiteCreateOrConnectWithoutUserInputSchema).array() ]).optional(),
+  upsert: z.union([ z.lazy(() => SiteUpsertWithWhereUniqueWithoutUserInputSchema),z.lazy(() => SiteUpsertWithWhereUniqueWithoutUserInputSchema).array() ]).optional(),
+  createMany: z.lazy(() => SiteCreateManyUserInputEnvelopeSchema).optional(),
+  set: z.union([ z.lazy(() => SiteWhereUniqueInputSchema),z.lazy(() => SiteWhereUniqueInputSchema).array() ]).optional(),
+  disconnect: z.union([ z.lazy(() => SiteWhereUniqueInputSchema),z.lazy(() => SiteWhereUniqueInputSchema).array() ]).optional(),
+  delete: z.union([ z.lazy(() => SiteWhereUniqueInputSchema),z.lazy(() => SiteWhereUniqueInputSchema).array() ]).optional(),
+  connect: z.union([ z.lazy(() => SiteWhereUniqueInputSchema),z.lazy(() => SiteWhereUniqueInputSchema).array() ]).optional(),
+  update: z.union([ z.lazy(() => SiteUpdateWithWhereUniqueWithoutUserInputSchema),z.lazy(() => SiteUpdateWithWhereUniqueWithoutUserInputSchema).array() ]).optional(),
+  updateMany: z.union([ z.lazy(() => SiteUpdateManyWithWhereWithoutUserInputSchema),z.lazy(() => SiteUpdateManyWithWhereWithoutUserInputSchema).array() ]).optional(),
+  deleteMany: z.union([ z.lazy(() => SiteScalarWhereInputSchema),z.lazy(() => SiteScalarWhereInputSchema).array() ]).optional(),
 }).strict();
 
-export const PaymentHistoryUpdateManyWithoutUserNestedInputSchema: z.ZodType<Prisma.PaymentHistoryUpdateManyWithoutUserNestedInput> = z.object({
-  create: z.union([ z.lazy(() => PaymentHistoryCreateWithoutUserInputSchema),z.lazy(() => PaymentHistoryCreateWithoutUserInputSchema).array(),z.lazy(() => PaymentHistoryUncheckedCreateWithoutUserInputSchema),z.lazy(() => PaymentHistoryUncheckedCreateWithoutUserInputSchema).array() ]).optional(),
-  connectOrCreate: z.union([ z.lazy(() => PaymentHistoryCreateOrConnectWithoutUserInputSchema),z.lazy(() => PaymentHistoryCreateOrConnectWithoutUserInputSchema).array() ]).optional(),
-  upsert: z.union([ z.lazy(() => PaymentHistoryUpsertWithWhereUniqueWithoutUserInputSchema),z.lazy(() => PaymentHistoryUpsertWithWhereUniqueWithoutUserInputSchema).array() ]).optional(),
-  createMany: z.lazy(() => PaymentHistoryCreateManyUserInputEnvelopeSchema).optional(),
-  set: z.union([ z.lazy(() => PaymentHistoryWhereUniqueInputSchema),z.lazy(() => PaymentHistoryWhereUniqueInputSchema).array() ]).optional(),
-  disconnect: z.union([ z.lazy(() => PaymentHistoryWhereUniqueInputSchema),z.lazy(() => PaymentHistoryWhereUniqueInputSchema).array() ]).optional(),
-  delete: z.union([ z.lazy(() => PaymentHistoryWhereUniqueInputSchema),z.lazy(() => PaymentHistoryWhereUniqueInputSchema).array() ]).optional(),
-  connect: z.union([ z.lazy(() => PaymentHistoryWhereUniqueInputSchema),z.lazy(() => PaymentHistoryWhereUniqueInputSchema).array() ]).optional(),
-  update: z.union([ z.lazy(() => PaymentHistoryUpdateWithWhereUniqueWithoutUserInputSchema),z.lazy(() => PaymentHistoryUpdateWithWhereUniqueWithoutUserInputSchema).array() ]).optional(),
-  updateMany: z.union([ z.lazy(() => PaymentHistoryUpdateManyWithWhereWithoutUserInputSchema),z.lazy(() => PaymentHistoryUpdateManyWithWhereWithoutUserInputSchema).array() ]).optional(),
-  deleteMany: z.union([ z.lazy(() => PaymentHistoryScalarWhereInputSchema),z.lazy(() => PaymentHistoryScalarWhereInputSchema).array() ]).optional(),
+export const SiteUncheckedUpdateManyWithoutUserNestedInputSchema: z.ZodType<Prisma.SiteUncheckedUpdateManyWithoutUserNestedInput> = z.object({
+  create: z.union([ z.lazy(() => SiteCreateWithoutUserInputSchema),z.lazy(() => SiteCreateWithoutUserInputSchema).array(),z.lazy(() => SiteUncheckedCreateWithoutUserInputSchema),z.lazy(() => SiteUncheckedCreateWithoutUserInputSchema).array() ]).optional(),
+  connectOrCreate: z.union([ z.lazy(() => SiteCreateOrConnectWithoutUserInputSchema),z.lazy(() => SiteCreateOrConnectWithoutUserInputSchema).array() ]).optional(),
+  upsert: z.union([ z.lazy(() => SiteUpsertWithWhereUniqueWithoutUserInputSchema),z.lazy(() => SiteUpsertWithWhereUniqueWithoutUserInputSchema).array() ]).optional(),
+  createMany: z.lazy(() => SiteCreateManyUserInputEnvelopeSchema).optional(),
+  set: z.union([ z.lazy(() => SiteWhereUniqueInputSchema),z.lazy(() => SiteWhereUniqueInputSchema).array() ]).optional(),
+  disconnect: z.union([ z.lazy(() => SiteWhereUniqueInputSchema),z.lazy(() => SiteWhereUniqueInputSchema).array() ]).optional(),
+  delete: z.union([ z.lazy(() => SiteWhereUniqueInputSchema),z.lazy(() => SiteWhereUniqueInputSchema).array() ]).optional(),
+  connect: z.union([ z.lazy(() => SiteWhereUniqueInputSchema),z.lazy(() => SiteWhereUniqueInputSchema).array() ]).optional(),
+  update: z.union([ z.lazy(() => SiteUpdateWithWhereUniqueWithoutUserInputSchema),z.lazy(() => SiteUpdateWithWhereUniqueWithoutUserInputSchema).array() ]).optional(),
+  updateMany: z.union([ z.lazy(() => SiteUpdateManyWithWhereWithoutUserInputSchema),z.lazy(() => SiteUpdateManyWithWhereWithoutUserInputSchema).array() ]).optional(),
+  deleteMany: z.union([ z.lazy(() => SiteScalarWhereInputSchema),z.lazy(() => SiteScalarWhereInputSchema).array() ]).optional(),
 }).strict();
 
-export const SubscriptionUncheckedUpdateOneWithoutUserNestedInputSchema: z.ZodType<Prisma.SubscriptionUncheckedUpdateOneWithoutUserNestedInput> = z.object({
-  create: z.union([ z.lazy(() => SubscriptionCreateWithoutUserInputSchema),z.lazy(() => SubscriptionUncheckedCreateWithoutUserInputSchema) ]).optional(),
-  connectOrCreate: z.lazy(() => SubscriptionCreateOrConnectWithoutUserInputSchema).optional(),
-  upsert: z.lazy(() => SubscriptionUpsertWithoutUserInputSchema).optional(),
-  disconnect: z.union([ z.boolean(),z.lazy(() => SubscriptionWhereInputSchema) ]).optional(),
-  delete: z.union([ z.boolean(),z.lazy(() => SubscriptionWhereInputSchema) ]).optional(),
-  connect: z.lazy(() => SubscriptionWhereUniqueInputSchema).optional(),
-  update: z.union([ z.lazy(() => SubscriptionUpdateToOneWithWhereWithoutUserInputSchema),z.lazy(() => SubscriptionUpdateWithoutUserInputSchema),z.lazy(() => SubscriptionUncheckedUpdateWithoutUserInputSchema) ]).optional(),
-}).strict();
-
-export const PaymentHistoryUncheckedUpdateManyWithoutUserNestedInputSchema: z.ZodType<Prisma.PaymentHistoryUncheckedUpdateManyWithoutUserNestedInput> = z.object({
-  create: z.union([ z.lazy(() => PaymentHistoryCreateWithoutUserInputSchema),z.lazy(() => PaymentHistoryCreateWithoutUserInputSchema).array(),z.lazy(() => PaymentHistoryUncheckedCreateWithoutUserInputSchema),z.lazy(() => PaymentHistoryUncheckedCreateWithoutUserInputSchema).array() ]).optional(),
-  connectOrCreate: z.union([ z.lazy(() => PaymentHistoryCreateOrConnectWithoutUserInputSchema),z.lazy(() => PaymentHistoryCreateOrConnectWithoutUserInputSchema).array() ]).optional(),
-  upsert: z.union([ z.lazy(() => PaymentHistoryUpsertWithWhereUniqueWithoutUserInputSchema),z.lazy(() => PaymentHistoryUpsertWithWhereUniqueWithoutUserInputSchema).array() ]).optional(),
-  createMany: z.lazy(() => PaymentHistoryCreateManyUserInputEnvelopeSchema).optional(),
-  set: z.union([ z.lazy(() => PaymentHistoryWhereUniqueInputSchema),z.lazy(() => PaymentHistoryWhereUniqueInputSchema).array() ]).optional(),
-  disconnect: z.union([ z.lazy(() => PaymentHistoryWhereUniqueInputSchema),z.lazy(() => PaymentHistoryWhereUniqueInputSchema).array() ]).optional(),
-  delete: z.union([ z.lazy(() => PaymentHistoryWhereUniqueInputSchema),z.lazy(() => PaymentHistoryWhereUniqueInputSchema).array() ]).optional(),
-  connect: z.union([ z.lazy(() => PaymentHistoryWhereUniqueInputSchema),z.lazy(() => PaymentHistoryWhereUniqueInputSchema).array() ]).optional(),
-  update: z.union([ z.lazy(() => PaymentHistoryUpdateWithWhereUniqueWithoutUserInputSchema),z.lazy(() => PaymentHistoryUpdateWithWhereUniqueWithoutUserInputSchema).array() ]).optional(),
-  updateMany: z.union([ z.lazy(() => PaymentHistoryUpdateManyWithWhereWithoutUserInputSchema),z.lazy(() => PaymentHistoryUpdateManyWithWhereWithoutUserInputSchema).array() ]).optional(),
-  deleteMany: z.union([ z.lazy(() => PaymentHistoryScalarWhereInputSchema),z.lazy(() => PaymentHistoryScalarWhereInputSchema).array() ]).optional(),
-}).strict();
-
-export const UserCreateNestedOneWithoutSubscriptionInputSchema: z.ZodType<Prisma.UserCreateNestedOneWithoutSubscriptionInput> = z.object({
-  create: z.union([ z.lazy(() => UserCreateWithoutSubscriptionInputSchema),z.lazy(() => UserUncheckedCreateWithoutSubscriptionInputSchema) ]).optional(),
-  connectOrCreate: z.lazy(() => UserCreateOrConnectWithoutSubscriptionInputSchema).optional(),
+export const UserCreateNestedOneWithoutSitesInputSchema: z.ZodType<Prisma.UserCreateNestedOneWithoutSitesInput> = z.object({
+  create: z.union([ z.lazy(() => UserCreateWithoutSitesInputSchema),z.lazy(() => UserUncheckedCreateWithoutSitesInputSchema) ]).optional(),
+  connectOrCreate: z.lazy(() => UserCreateOrConnectWithoutSitesInputSchema).optional(),
   connect: z.lazy(() => UserWhereUniqueInputSchema).optional()
 }).strict();
 
-export const PlanCreateNestedOneWithoutSubscriptionsInputSchema: z.ZodType<Prisma.PlanCreateNestedOneWithoutSubscriptionsInput> = z.object({
-  create: z.union([ z.lazy(() => PlanCreateWithoutSubscriptionsInputSchema),z.lazy(() => PlanUncheckedCreateWithoutSubscriptionsInputSchema) ]).optional(),
-  connectOrCreate: z.lazy(() => PlanCreateOrConnectWithoutSubscriptionsInputSchema).optional(),
-  connect: z.lazy(() => PlanWhereUniqueInputSchema).optional()
+export const SiteContentCreateNestedManyWithoutSiteInputSchema: z.ZodType<Prisma.SiteContentCreateNestedManyWithoutSiteInput> = z.object({
+  create: z.union([ z.lazy(() => SiteContentCreateWithoutSiteInputSchema),z.lazy(() => SiteContentCreateWithoutSiteInputSchema).array(),z.lazy(() => SiteContentUncheckedCreateWithoutSiteInputSchema),z.lazy(() => SiteContentUncheckedCreateWithoutSiteInputSchema).array() ]).optional(),
+  connectOrCreate: z.union([ z.lazy(() => SiteContentCreateOrConnectWithoutSiteInputSchema),z.lazy(() => SiteContentCreateOrConnectWithoutSiteInputSchema).array() ]).optional(),
+  createMany: z.lazy(() => SiteContentCreateManySiteInputEnvelopeSchema).optional(),
+  connect: z.union([ z.lazy(() => SiteContentWhereUniqueInputSchema),z.lazy(() => SiteContentWhereUniqueInputSchema).array() ]).optional(),
 }).strict();
 
-export const EnumSubscriptionStatusFieldUpdateOperationsInputSchema: z.ZodType<Prisma.EnumSubscriptionStatusFieldUpdateOperationsInput> = z.object({
-  set: z.lazy(() => SubscriptionStatusSchema).optional()
+export const GlobalSettingCreateNestedOneWithoutSiteInputSchema: z.ZodType<Prisma.GlobalSettingCreateNestedOneWithoutSiteInput> = z.object({
+  create: z.union([ z.lazy(() => GlobalSettingCreateWithoutSiteInputSchema),z.lazy(() => GlobalSettingUncheckedCreateWithoutSiteInputSchema) ]).optional(),
+  connectOrCreate: z.lazy(() => GlobalSettingCreateOrConnectWithoutSiteInputSchema).optional(),
+  connect: z.lazy(() => GlobalSettingWhereUniqueInputSchema).optional()
 }).strict();
 
-export const NullableDateTimeFieldUpdateOperationsInputSchema: z.ZodType<Prisma.NullableDateTimeFieldUpdateOperationsInput> = z.object({
-  set: z.coerce.date().optional().nullable()
+export const SiteContentUncheckedCreateNestedManyWithoutSiteInputSchema: z.ZodType<Prisma.SiteContentUncheckedCreateNestedManyWithoutSiteInput> = z.object({
+  create: z.union([ z.lazy(() => SiteContentCreateWithoutSiteInputSchema),z.lazy(() => SiteContentCreateWithoutSiteInputSchema).array(),z.lazy(() => SiteContentUncheckedCreateWithoutSiteInputSchema),z.lazy(() => SiteContentUncheckedCreateWithoutSiteInputSchema).array() ]).optional(),
+  connectOrCreate: z.union([ z.lazy(() => SiteContentCreateOrConnectWithoutSiteInputSchema),z.lazy(() => SiteContentCreateOrConnectWithoutSiteInputSchema).array() ]).optional(),
+  createMany: z.lazy(() => SiteContentCreateManySiteInputEnvelopeSchema).optional(),
+  connect: z.union([ z.lazy(() => SiteContentWhereUniqueInputSchema),z.lazy(() => SiteContentWhereUniqueInputSchema).array() ]).optional(),
 }).strict();
 
-export const EnumSubscriptionPaymentMethodFieldUpdateOperationsInputSchema: z.ZodType<Prisma.EnumSubscriptionPaymentMethodFieldUpdateOperationsInput> = z.object({
-  set: z.lazy(() => SubscriptionPaymentMethodSchema).optional()
+export const GlobalSettingUncheckedCreateNestedOneWithoutSiteInputSchema: z.ZodType<Prisma.GlobalSettingUncheckedCreateNestedOneWithoutSiteInput> = z.object({
+  create: z.union([ z.lazy(() => GlobalSettingCreateWithoutSiteInputSchema),z.lazy(() => GlobalSettingUncheckedCreateWithoutSiteInputSchema) ]).optional(),
+  connectOrCreate: z.lazy(() => GlobalSettingCreateOrConnectWithoutSiteInputSchema).optional(),
+  connect: z.lazy(() => GlobalSettingWhereUniqueInputSchema).optional()
 }).strict();
 
-export const UserUpdateOneRequiredWithoutSubscriptionNestedInputSchema: z.ZodType<Prisma.UserUpdateOneRequiredWithoutSubscriptionNestedInput> = z.object({
-  create: z.union([ z.lazy(() => UserCreateWithoutSubscriptionInputSchema),z.lazy(() => UserUncheckedCreateWithoutSubscriptionInputSchema) ]).optional(),
-  connectOrCreate: z.lazy(() => UserCreateOrConnectWithoutSubscriptionInputSchema).optional(),
-  upsert: z.lazy(() => UserUpsertWithoutSubscriptionInputSchema).optional(),
-  connect: z.lazy(() => UserWhereUniqueInputSchema).optional(),
-  update: z.union([ z.lazy(() => UserUpdateToOneWithWhereWithoutSubscriptionInputSchema),z.lazy(() => UserUpdateWithoutSubscriptionInputSchema),z.lazy(() => UserUncheckedUpdateWithoutSubscriptionInputSchema) ]).optional(),
-}).strict();
-
-export const PlanUpdateOneRequiredWithoutSubscriptionsNestedInputSchema: z.ZodType<Prisma.PlanUpdateOneRequiredWithoutSubscriptionsNestedInput> = z.object({
-  create: z.union([ z.lazy(() => PlanCreateWithoutSubscriptionsInputSchema),z.lazy(() => PlanUncheckedCreateWithoutSubscriptionsInputSchema) ]).optional(),
-  connectOrCreate: z.lazy(() => PlanCreateOrConnectWithoutSubscriptionsInputSchema).optional(),
-  upsert: z.lazy(() => PlanUpsertWithoutSubscriptionsInputSchema).optional(),
-  connect: z.lazy(() => PlanWhereUniqueInputSchema).optional(),
-  update: z.union([ z.lazy(() => PlanUpdateToOneWithWhereWithoutSubscriptionsInputSchema),z.lazy(() => PlanUpdateWithoutSubscriptionsInputSchema),z.lazy(() => PlanUncheckedUpdateWithoutSubscriptionsInputSchema) ]).optional(),
-}).strict();
-
-export const SubscriptionCreateNestedManyWithoutPlanInputSchema: z.ZodType<Prisma.SubscriptionCreateNestedManyWithoutPlanInput> = z.object({
-  create: z.union([ z.lazy(() => SubscriptionCreateWithoutPlanInputSchema),z.lazy(() => SubscriptionCreateWithoutPlanInputSchema).array(),z.lazy(() => SubscriptionUncheckedCreateWithoutPlanInputSchema),z.lazy(() => SubscriptionUncheckedCreateWithoutPlanInputSchema).array() ]).optional(),
-  connectOrCreate: z.union([ z.lazy(() => SubscriptionCreateOrConnectWithoutPlanInputSchema),z.lazy(() => SubscriptionCreateOrConnectWithoutPlanInputSchema).array() ]).optional(),
-  createMany: z.lazy(() => SubscriptionCreateManyPlanInputEnvelopeSchema).optional(),
-  connect: z.union([ z.lazy(() => SubscriptionWhereUniqueInputSchema),z.lazy(() => SubscriptionWhereUniqueInputSchema).array() ]).optional(),
-}).strict();
-
-export const SubscriptionUncheckedCreateNestedManyWithoutPlanInputSchema: z.ZodType<Prisma.SubscriptionUncheckedCreateNestedManyWithoutPlanInput> = z.object({
-  create: z.union([ z.lazy(() => SubscriptionCreateWithoutPlanInputSchema),z.lazy(() => SubscriptionCreateWithoutPlanInputSchema).array(),z.lazy(() => SubscriptionUncheckedCreateWithoutPlanInputSchema),z.lazy(() => SubscriptionUncheckedCreateWithoutPlanInputSchema).array() ]).optional(),
-  connectOrCreate: z.union([ z.lazy(() => SubscriptionCreateOrConnectWithoutPlanInputSchema),z.lazy(() => SubscriptionCreateOrConnectWithoutPlanInputSchema).array() ]).optional(),
-  createMany: z.lazy(() => SubscriptionCreateManyPlanInputEnvelopeSchema).optional(),
-  connect: z.union([ z.lazy(() => SubscriptionWhereUniqueInputSchema),z.lazy(() => SubscriptionWhereUniqueInputSchema).array() ]).optional(),
+export const NullableStringFieldUpdateOperationsInputSchema: z.ZodType<Prisma.NullableStringFieldUpdateOperationsInput> = z.object({
+  set: z.string().optional().nullable()
 }).strict();
 
 export const BoolFieldUpdateOperationsInputSchema: z.ZodType<Prisma.BoolFieldUpdateOperationsInput> = z.object({
   set: z.boolean().optional()
 }).strict();
 
-export const DecimalFieldUpdateOperationsInputSchema: z.ZodType<Prisma.DecimalFieldUpdateOperationsInput> = z.object({
-  set: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  increment: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  decrement: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  multiply: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  divide: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional()
-}).strict();
-
-export const SubscriptionUpdateManyWithoutPlanNestedInputSchema: z.ZodType<Prisma.SubscriptionUpdateManyWithoutPlanNestedInput> = z.object({
-  create: z.union([ z.lazy(() => SubscriptionCreateWithoutPlanInputSchema),z.lazy(() => SubscriptionCreateWithoutPlanInputSchema).array(),z.lazy(() => SubscriptionUncheckedCreateWithoutPlanInputSchema),z.lazy(() => SubscriptionUncheckedCreateWithoutPlanInputSchema).array() ]).optional(),
-  connectOrCreate: z.union([ z.lazy(() => SubscriptionCreateOrConnectWithoutPlanInputSchema),z.lazy(() => SubscriptionCreateOrConnectWithoutPlanInputSchema).array() ]).optional(),
-  upsert: z.union([ z.lazy(() => SubscriptionUpsertWithWhereUniqueWithoutPlanInputSchema),z.lazy(() => SubscriptionUpsertWithWhereUniqueWithoutPlanInputSchema).array() ]).optional(),
-  createMany: z.lazy(() => SubscriptionCreateManyPlanInputEnvelopeSchema).optional(),
-  set: z.union([ z.lazy(() => SubscriptionWhereUniqueInputSchema),z.lazy(() => SubscriptionWhereUniqueInputSchema).array() ]).optional(),
-  disconnect: z.union([ z.lazy(() => SubscriptionWhereUniqueInputSchema),z.lazy(() => SubscriptionWhereUniqueInputSchema).array() ]).optional(),
-  delete: z.union([ z.lazy(() => SubscriptionWhereUniqueInputSchema),z.lazy(() => SubscriptionWhereUniqueInputSchema).array() ]).optional(),
-  connect: z.union([ z.lazy(() => SubscriptionWhereUniqueInputSchema),z.lazy(() => SubscriptionWhereUniqueInputSchema).array() ]).optional(),
-  update: z.union([ z.lazy(() => SubscriptionUpdateWithWhereUniqueWithoutPlanInputSchema),z.lazy(() => SubscriptionUpdateWithWhereUniqueWithoutPlanInputSchema).array() ]).optional(),
-  updateMany: z.union([ z.lazy(() => SubscriptionUpdateManyWithWhereWithoutPlanInputSchema),z.lazy(() => SubscriptionUpdateManyWithWhereWithoutPlanInputSchema).array() ]).optional(),
-  deleteMany: z.union([ z.lazy(() => SubscriptionScalarWhereInputSchema),z.lazy(() => SubscriptionScalarWhereInputSchema).array() ]).optional(),
-}).strict();
-
-export const SubscriptionUncheckedUpdateManyWithoutPlanNestedInputSchema: z.ZodType<Prisma.SubscriptionUncheckedUpdateManyWithoutPlanNestedInput> = z.object({
-  create: z.union([ z.lazy(() => SubscriptionCreateWithoutPlanInputSchema),z.lazy(() => SubscriptionCreateWithoutPlanInputSchema).array(),z.lazy(() => SubscriptionUncheckedCreateWithoutPlanInputSchema),z.lazy(() => SubscriptionUncheckedCreateWithoutPlanInputSchema).array() ]).optional(),
-  connectOrCreate: z.union([ z.lazy(() => SubscriptionCreateOrConnectWithoutPlanInputSchema),z.lazy(() => SubscriptionCreateOrConnectWithoutPlanInputSchema).array() ]).optional(),
-  upsert: z.union([ z.lazy(() => SubscriptionUpsertWithWhereUniqueWithoutPlanInputSchema),z.lazy(() => SubscriptionUpsertWithWhereUniqueWithoutPlanInputSchema).array() ]).optional(),
-  createMany: z.lazy(() => SubscriptionCreateManyPlanInputEnvelopeSchema).optional(),
-  set: z.union([ z.lazy(() => SubscriptionWhereUniqueInputSchema),z.lazy(() => SubscriptionWhereUniqueInputSchema).array() ]).optional(),
-  disconnect: z.union([ z.lazy(() => SubscriptionWhereUniqueInputSchema),z.lazy(() => SubscriptionWhereUniqueInputSchema).array() ]).optional(),
-  delete: z.union([ z.lazy(() => SubscriptionWhereUniqueInputSchema),z.lazy(() => SubscriptionWhereUniqueInputSchema).array() ]).optional(),
-  connect: z.union([ z.lazy(() => SubscriptionWhereUniqueInputSchema),z.lazy(() => SubscriptionWhereUniqueInputSchema).array() ]).optional(),
-  update: z.union([ z.lazy(() => SubscriptionUpdateWithWhereUniqueWithoutPlanInputSchema),z.lazy(() => SubscriptionUpdateWithWhereUniqueWithoutPlanInputSchema).array() ]).optional(),
-  updateMany: z.union([ z.lazy(() => SubscriptionUpdateManyWithWhereWithoutPlanInputSchema),z.lazy(() => SubscriptionUpdateManyWithWhereWithoutPlanInputSchema).array() ]).optional(),
-  deleteMany: z.union([ z.lazy(() => SubscriptionScalarWhereInputSchema),z.lazy(() => SubscriptionScalarWhereInputSchema).array() ]).optional(),
-}).strict();
-
-export const UserCreateNestedOneWithoutPaymentHistoriesInputSchema: z.ZodType<Prisma.UserCreateNestedOneWithoutPaymentHistoriesInput> = z.object({
-  create: z.union([ z.lazy(() => UserCreateWithoutPaymentHistoriesInputSchema),z.lazy(() => UserUncheckedCreateWithoutPaymentHistoriesInputSchema) ]).optional(),
-  connectOrCreate: z.lazy(() => UserCreateOrConnectWithoutPaymentHistoriesInputSchema).optional(),
-  connect: z.lazy(() => UserWhereUniqueInputSchema).optional()
-}).strict();
-
-export const EnumPaymentStatusFieldUpdateOperationsInputSchema: z.ZodType<Prisma.EnumPaymentStatusFieldUpdateOperationsInput> = z.object({
-  set: z.lazy(() => PaymentStatusSchema).optional()
-}).strict();
-
-export const IntFieldUpdateOperationsInputSchema: z.ZodType<Prisma.IntFieldUpdateOperationsInput> = z.object({
-  set: z.number().optional(),
-  increment: z.number().optional(),
-  decrement: z.number().optional(),
-  multiply: z.number().optional(),
-  divide: z.number().optional()
-}).strict();
-
-export const UserUpdateOneRequiredWithoutPaymentHistoriesNestedInputSchema: z.ZodType<Prisma.UserUpdateOneRequiredWithoutPaymentHistoriesNestedInput> = z.object({
-  create: z.union([ z.lazy(() => UserCreateWithoutPaymentHistoriesInputSchema),z.lazy(() => UserUncheckedCreateWithoutPaymentHistoriesInputSchema) ]).optional(),
-  connectOrCreate: z.lazy(() => UserCreateOrConnectWithoutPaymentHistoriesInputSchema).optional(),
-  upsert: z.lazy(() => UserUpsertWithoutPaymentHistoriesInputSchema).optional(),
+export const UserUpdateOneRequiredWithoutSitesNestedInputSchema: z.ZodType<Prisma.UserUpdateOneRequiredWithoutSitesNestedInput> = z.object({
+  create: z.union([ z.lazy(() => UserCreateWithoutSitesInputSchema),z.lazy(() => UserUncheckedCreateWithoutSitesInputSchema) ]).optional(),
+  connectOrCreate: z.lazy(() => UserCreateOrConnectWithoutSitesInputSchema).optional(),
+  upsert: z.lazy(() => UserUpsertWithoutSitesInputSchema).optional(),
   connect: z.lazy(() => UserWhereUniqueInputSchema).optional(),
-  update: z.union([ z.lazy(() => UserUpdateToOneWithWhereWithoutPaymentHistoriesInputSchema),z.lazy(() => UserUpdateWithoutPaymentHistoriesInputSchema),z.lazy(() => UserUncheckedUpdateWithoutPaymentHistoriesInputSchema) ]).optional(),
+  update: z.union([ z.lazy(() => UserUpdateToOneWithWhereWithoutSitesInputSchema),z.lazy(() => UserUpdateWithoutSitesInputSchema),z.lazy(() => UserUncheckedUpdateWithoutSitesInputSchema) ]).optional(),
+}).strict();
+
+export const SiteContentUpdateManyWithoutSiteNestedInputSchema: z.ZodType<Prisma.SiteContentUpdateManyWithoutSiteNestedInput> = z.object({
+  create: z.union([ z.lazy(() => SiteContentCreateWithoutSiteInputSchema),z.lazy(() => SiteContentCreateWithoutSiteInputSchema).array(),z.lazy(() => SiteContentUncheckedCreateWithoutSiteInputSchema),z.lazy(() => SiteContentUncheckedCreateWithoutSiteInputSchema).array() ]).optional(),
+  connectOrCreate: z.union([ z.lazy(() => SiteContentCreateOrConnectWithoutSiteInputSchema),z.lazy(() => SiteContentCreateOrConnectWithoutSiteInputSchema).array() ]).optional(),
+  upsert: z.union([ z.lazy(() => SiteContentUpsertWithWhereUniqueWithoutSiteInputSchema),z.lazy(() => SiteContentUpsertWithWhereUniqueWithoutSiteInputSchema).array() ]).optional(),
+  createMany: z.lazy(() => SiteContentCreateManySiteInputEnvelopeSchema).optional(),
+  set: z.union([ z.lazy(() => SiteContentWhereUniqueInputSchema),z.lazy(() => SiteContentWhereUniqueInputSchema).array() ]).optional(),
+  disconnect: z.union([ z.lazy(() => SiteContentWhereUniqueInputSchema),z.lazy(() => SiteContentWhereUniqueInputSchema).array() ]).optional(),
+  delete: z.union([ z.lazy(() => SiteContentWhereUniqueInputSchema),z.lazy(() => SiteContentWhereUniqueInputSchema).array() ]).optional(),
+  connect: z.union([ z.lazy(() => SiteContentWhereUniqueInputSchema),z.lazy(() => SiteContentWhereUniqueInputSchema).array() ]).optional(),
+  update: z.union([ z.lazy(() => SiteContentUpdateWithWhereUniqueWithoutSiteInputSchema),z.lazy(() => SiteContentUpdateWithWhereUniqueWithoutSiteInputSchema).array() ]).optional(),
+  updateMany: z.union([ z.lazy(() => SiteContentUpdateManyWithWhereWithoutSiteInputSchema),z.lazy(() => SiteContentUpdateManyWithWhereWithoutSiteInputSchema).array() ]).optional(),
+  deleteMany: z.union([ z.lazy(() => SiteContentScalarWhereInputSchema),z.lazy(() => SiteContentScalarWhereInputSchema).array() ]).optional(),
+}).strict();
+
+export const GlobalSettingUpdateOneWithoutSiteNestedInputSchema: z.ZodType<Prisma.GlobalSettingUpdateOneWithoutSiteNestedInput> = z.object({
+  create: z.union([ z.lazy(() => GlobalSettingCreateWithoutSiteInputSchema),z.lazy(() => GlobalSettingUncheckedCreateWithoutSiteInputSchema) ]).optional(),
+  connectOrCreate: z.lazy(() => GlobalSettingCreateOrConnectWithoutSiteInputSchema).optional(),
+  upsert: z.lazy(() => GlobalSettingUpsertWithoutSiteInputSchema).optional(),
+  disconnect: z.union([ z.boolean(),z.lazy(() => GlobalSettingWhereInputSchema) ]).optional(),
+  delete: z.union([ z.boolean(),z.lazy(() => GlobalSettingWhereInputSchema) ]).optional(),
+  connect: z.lazy(() => GlobalSettingWhereUniqueInputSchema).optional(),
+  update: z.union([ z.lazy(() => GlobalSettingUpdateToOneWithWhereWithoutSiteInputSchema),z.lazy(() => GlobalSettingUpdateWithoutSiteInputSchema),z.lazy(() => GlobalSettingUncheckedUpdateWithoutSiteInputSchema) ]).optional(),
+}).strict();
+
+export const SiteContentUncheckedUpdateManyWithoutSiteNestedInputSchema: z.ZodType<Prisma.SiteContentUncheckedUpdateManyWithoutSiteNestedInput> = z.object({
+  create: z.union([ z.lazy(() => SiteContentCreateWithoutSiteInputSchema),z.lazy(() => SiteContentCreateWithoutSiteInputSchema).array(),z.lazy(() => SiteContentUncheckedCreateWithoutSiteInputSchema),z.lazy(() => SiteContentUncheckedCreateWithoutSiteInputSchema).array() ]).optional(),
+  connectOrCreate: z.union([ z.lazy(() => SiteContentCreateOrConnectWithoutSiteInputSchema),z.lazy(() => SiteContentCreateOrConnectWithoutSiteInputSchema).array() ]).optional(),
+  upsert: z.union([ z.lazy(() => SiteContentUpsertWithWhereUniqueWithoutSiteInputSchema),z.lazy(() => SiteContentUpsertWithWhereUniqueWithoutSiteInputSchema).array() ]).optional(),
+  createMany: z.lazy(() => SiteContentCreateManySiteInputEnvelopeSchema).optional(),
+  set: z.union([ z.lazy(() => SiteContentWhereUniqueInputSchema),z.lazy(() => SiteContentWhereUniqueInputSchema).array() ]).optional(),
+  disconnect: z.union([ z.lazy(() => SiteContentWhereUniqueInputSchema),z.lazy(() => SiteContentWhereUniqueInputSchema).array() ]).optional(),
+  delete: z.union([ z.lazy(() => SiteContentWhereUniqueInputSchema),z.lazy(() => SiteContentWhereUniqueInputSchema).array() ]).optional(),
+  connect: z.union([ z.lazy(() => SiteContentWhereUniqueInputSchema),z.lazy(() => SiteContentWhereUniqueInputSchema).array() ]).optional(),
+  update: z.union([ z.lazy(() => SiteContentUpdateWithWhereUniqueWithoutSiteInputSchema),z.lazy(() => SiteContentUpdateWithWhereUniqueWithoutSiteInputSchema).array() ]).optional(),
+  updateMany: z.union([ z.lazy(() => SiteContentUpdateManyWithWhereWithoutSiteInputSchema),z.lazy(() => SiteContentUpdateManyWithWhereWithoutSiteInputSchema).array() ]).optional(),
+  deleteMany: z.union([ z.lazy(() => SiteContentScalarWhereInputSchema),z.lazy(() => SiteContentScalarWhereInputSchema).array() ]).optional(),
+}).strict();
+
+export const GlobalSettingUncheckedUpdateOneWithoutSiteNestedInputSchema: z.ZodType<Prisma.GlobalSettingUncheckedUpdateOneWithoutSiteNestedInput> = z.object({
+  create: z.union([ z.lazy(() => GlobalSettingCreateWithoutSiteInputSchema),z.lazy(() => GlobalSettingUncheckedCreateWithoutSiteInputSchema) ]).optional(),
+  connectOrCreate: z.lazy(() => GlobalSettingCreateOrConnectWithoutSiteInputSchema).optional(),
+  upsert: z.lazy(() => GlobalSettingUpsertWithoutSiteInputSchema).optional(),
+  disconnect: z.union([ z.boolean(),z.lazy(() => GlobalSettingWhereInputSchema) ]).optional(),
+  delete: z.union([ z.boolean(),z.lazy(() => GlobalSettingWhereInputSchema) ]).optional(),
+  connect: z.lazy(() => GlobalSettingWhereUniqueInputSchema).optional(),
+  update: z.union([ z.lazy(() => GlobalSettingUpdateToOneWithWhereWithoutSiteInputSchema),z.lazy(() => GlobalSettingUpdateWithoutSiteInputSchema),z.lazy(() => GlobalSettingUncheckedUpdateWithoutSiteInputSchema) ]).optional(),
+}).strict();
+
+export const SiteCreateNestedOneWithoutContentInputSchema: z.ZodType<Prisma.SiteCreateNestedOneWithoutContentInput> = z.object({
+  create: z.union([ z.lazy(() => SiteCreateWithoutContentInputSchema),z.lazy(() => SiteUncheckedCreateWithoutContentInputSchema) ]).optional(),
+  connectOrCreate: z.lazy(() => SiteCreateOrConnectWithoutContentInputSchema).optional(),
+  connect: z.lazy(() => SiteWhereUniqueInputSchema).optional()
+}).strict();
+
+export const SiteUpdateOneRequiredWithoutContentNestedInputSchema: z.ZodType<Prisma.SiteUpdateOneRequiredWithoutContentNestedInput> = z.object({
+  create: z.union([ z.lazy(() => SiteCreateWithoutContentInputSchema),z.lazy(() => SiteUncheckedCreateWithoutContentInputSchema) ]).optional(),
+  connectOrCreate: z.lazy(() => SiteCreateOrConnectWithoutContentInputSchema).optional(),
+  upsert: z.lazy(() => SiteUpsertWithoutContentInputSchema).optional(),
+  connect: z.lazy(() => SiteWhereUniqueInputSchema).optional(),
+  update: z.union([ z.lazy(() => SiteUpdateToOneWithWhereWithoutContentInputSchema),z.lazy(() => SiteUpdateWithoutContentInputSchema),z.lazy(() => SiteUncheckedUpdateWithoutContentInputSchema) ]).optional(),
+}).strict();
+
+export const SiteCreateNestedOneWithoutGlobalSettingInputSchema: z.ZodType<Prisma.SiteCreateNestedOneWithoutGlobalSettingInput> = z.object({
+  create: z.union([ z.lazy(() => SiteCreateWithoutGlobalSettingInputSchema),z.lazy(() => SiteUncheckedCreateWithoutGlobalSettingInputSchema) ]).optional(),
+  connectOrCreate: z.lazy(() => SiteCreateOrConnectWithoutGlobalSettingInputSchema).optional(),
+  connect: z.lazy(() => SiteWhereUniqueInputSchema).optional()
+}).strict();
+
+export const SiteUpdateOneRequiredWithoutGlobalSettingNestedInputSchema: z.ZodType<Prisma.SiteUpdateOneRequiredWithoutGlobalSettingNestedInput> = z.object({
+  create: z.union([ z.lazy(() => SiteCreateWithoutGlobalSettingInputSchema),z.lazy(() => SiteUncheckedCreateWithoutGlobalSettingInputSchema) ]).optional(),
+  connectOrCreate: z.lazy(() => SiteCreateOrConnectWithoutGlobalSettingInputSchema).optional(),
+  upsert: z.lazy(() => SiteUpsertWithoutGlobalSettingInputSchema).optional(),
+  connect: z.lazy(() => SiteWhereUniqueInputSchema).optional(),
+  update: z.union([ z.lazy(() => SiteUpdateToOneWithWhereWithoutGlobalSettingInputSchema),z.lazy(() => SiteUpdateWithoutGlobalSettingInputSchema),z.lazy(() => SiteUncheckedUpdateWithoutGlobalSettingInputSchema) ]).optional(),
 }).strict();
 
 export const NestedStringFilterSchema: z.ZodType<Prisma.NestedStringFilter> = z.object({
@@ -2485,20 +1349,6 @@ export const NestedStringFilterSchema: z.ZodType<Prisma.NestedStringFilter> = z.
   startsWith: z.string().optional(),
   endsWith: z.string().optional(),
   not: z.union([ z.string(),z.lazy(() => NestedStringFilterSchema) ]).optional(),
-}).strict();
-
-export const NestedStringNullableFilterSchema: z.ZodType<Prisma.NestedStringNullableFilter> = z.object({
-  equals: z.string().optional().nullable(),
-  in: z.string().array().optional().nullable(),
-  notIn: z.string().array().optional().nullable(),
-  lt: z.string().optional(),
-  lte: z.string().optional(),
-  gt: z.string().optional(),
-  gte: z.string().optional(),
-  contains: z.string().optional(),
-  startsWith: z.string().optional(),
-  endsWith: z.string().optional(),
-  not: z.union([ z.string(),z.lazy(() => NestedStringNullableFilterSchema) ]).optional().nullable(),
 }).strict();
 
 export const NestedDateTimeFilterSchema: z.ZodType<Prisma.NestedDateTimeFilter> = z.object({
@@ -2540,6 +1390,39 @@ export const NestedIntFilterSchema: z.ZodType<Prisma.NestedIntFilter> = z.object
   not: z.union([ z.number(),z.lazy(() => NestedIntFilterSchema) ]).optional(),
 }).strict();
 
+export const NestedDateTimeWithAggregatesFilterSchema: z.ZodType<Prisma.NestedDateTimeWithAggregatesFilter> = z.object({
+  equals: z.coerce.date().optional(),
+  in: z.coerce.date().array().optional(),
+  notIn: z.coerce.date().array().optional(),
+  lt: z.coerce.date().optional(),
+  lte: z.coerce.date().optional(),
+  gt: z.coerce.date().optional(),
+  gte: z.coerce.date().optional(),
+  not: z.union([ z.coerce.date(),z.lazy(() => NestedDateTimeWithAggregatesFilterSchema) ]).optional(),
+  _count: z.lazy(() => NestedIntFilterSchema).optional(),
+  _min: z.lazy(() => NestedDateTimeFilterSchema).optional(),
+  _max: z.lazy(() => NestedDateTimeFilterSchema).optional()
+}).strict();
+
+export const NestedStringNullableFilterSchema: z.ZodType<Prisma.NestedStringNullableFilter> = z.object({
+  equals: z.string().optional().nullable(),
+  in: z.string().array().optional().nullable(),
+  notIn: z.string().array().optional().nullable(),
+  lt: z.string().optional(),
+  lte: z.string().optional(),
+  gt: z.string().optional(),
+  gte: z.string().optional(),
+  contains: z.string().optional(),
+  startsWith: z.string().optional(),
+  endsWith: z.string().optional(),
+  not: z.union([ z.string(),z.lazy(() => NestedStringNullableFilterSchema) ]).optional().nullable(),
+}).strict();
+
+export const NestedBoolFilterSchema: z.ZodType<Prisma.NestedBoolFilter> = z.object({
+  equals: z.boolean().optional(),
+  not: z.union([ z.boolean(),z.lazy(() => NestedBoolFilterSchema) ]).optional(),
+}).strict();
+
 export const NestedStringNullableWithAggregatesFilterSchema: z.ZodType<Prisma.NestedStringNullableWithAggregatesFilter> = z.object({
   equals: z.string().optional().nullable(),
   in: z.string().array().optional().nullable(),
@@ -2568,134 +1451,12 @@ export const NestedIntNullableFilterSchema: z.ZodType<Prisma.NestedIntNullableFi
   not: z.union([ z.number(),z.lazy(() => NestedIntNullableFilterSchema) ]).optional().nullable(),
 }).strict();
 
-export const NestedDateTimeWithAggregatesFilterSchema: z.ZodType<Prisma.NestedDateTimeWithAggregatesFilter> = z.object({
-  equals: z.coerce.date().optional(),
-  in: z.coerce.date().array().optional(),
-  notIn: z.coerce.date().array().optional(),
-  lt: z.coerce.date().optional(),
-  lte: z.coerce.date().optional(),
-  gt: z.coerce.date().optional(),
-  gte: z.coerce.date().optional(),
-  not: z.union([ z.coerce.date(),z.lazy(() => NestedDateTimeWithAggregatesFilterSchema) ]).optional(),
-  _count: z.lazy(() => NestedIntFilterSchema).optional(),
-  _min: z.lazy(() => NestedDateTimeFilterSchema).optional(),
-  _max: z.lazy(() => NestedDateTimeFilterSchema).optional()
-}).strict();
-
-export const NestedEnumSubscriptionStatusFilterSchema: z.ZodType<Prisma.NestedEnumSubscriptionStatusFilter> = z.object({
-  equals: z.lazy(() => SubscriptionStatusSchema).optional(),
-  in: z.lazy(() => SubscriptionStatusSchema).array().optional(),
-  notIn: z.lazy(() => SubscriptionStatusSchema).array().optional(),
-  not: z.union([ z.lazy(() => SubscriptionStatusSchema),z.lazy(() => NestedEnumSubscriptionStatusFilterSchema) ]).optional(),
-}).strict();
-
-export const NestedDateTimeNullableFilterSchema: z.ZodType<Prisma.NestedDateTimeNullableFilter> = z.object({
-  equals: z.coerce.date().optional().nullable(),
-  in: z.coerce.date().array().optional().nullable(),
-  notIn: z.coerce.date().array().optional().nullable(),
-  lt: z.coerce.date().optional(),
-  lte: z.coerce.date().optional(),
-  gt: z.coerce.date().optional(),
-  gte: z.coerce.date().optional(),
-  not: z.union([ z.coerce.date(),z.lazy(() => NestedDateTimeNullableFilterSchema) ]).optional().nullable(),
-}).strict();
-
-export const NestedEnumSubscriptionPaymentMethodFilterSchema: z.ZodType<Prisma.NestedEnumSubscriptionPaymentMethodFilter> = z.object({
-  equals: z.lazy(() => SubscriptionPaymentMethodSchema).optional(),
-  in: z.lazy(() => SubscriptionPaymentMethodSchema).array().optional(),
-  notIn: z.lazy(() => SubscriptionPaymentMethodSchema).array().optional(),
-  not: z.union([ z.lazy(() => SubscriptionPaymentMethodSchema),z.lazy(() => NestedEnumSubscriptionPaymentMethodFilterSchema) ]).optional(),
-}).strict();
-
-export const NestedEnumSubscriptionStatusWithAggregatesFilterSchema: z.ZodType<Prisma.NestedEnumSubscriptionStatusWithAggregatesFilter> = z.object({
-  equals: z.lazy(() => SubscriptionStatusSchema).optional(),
-  in: z.lazy(() => SubscriptionStatusSchema).array().optional(),
-  notIn: z.lazy(() => SubscriptionStatusSchema).array().optional(),
-  not: z.union([ z.lazy(() => SubscriptionStatusSchema),z.lazy(() => NestedEnumSubscriptionStatusWithAggregatesFilterSchema) ]).optional(),
-  _count: z.lazy(() => NestedIntFilterSchema).optional(),
-  _min: z.lazy(() => NestedEnumSubscriptionStatusFilterSchema).optional(),
-  _max: z.lazy(() => NestedEnumSubscriptionStatusFilterSchema).optional()
-}).strict();
-
-export const NestedDateTimeNullableWithAggregatesFilterSchema: z.ZodType<Prisma.NestedDateTimeNullableWithAggregatesFilter> = z.object({
-  equals: z.coerce.date().optional().nullable(),
-  in: z.coerce.date().array().optional().nullable(),
-  notIn: z.coerce.date().array().optional().nullable(),
-  lt: z.coerce.date().optional(),
-  lte: z.coerce.date().optional(),
-  gt: z.coerce.date().optional(),
-  gte: z.coerce.date().optional(),
-  not: z.union([ z.coerce.date(),z.lazy(() => NestedDateTimeNullableWithAggregatesFilterSchema) ]).optional().nullable(),
-  _count: z.lazy(() => NestedIntNullableFilterSchema).optional(),
-  _min: z.lazy(() => NestedDateTimeNullableFilterSchema).optional(),
-  _max: z.lazy(() => NestedDateTimeNullableFilterSchema).optional()
-}).strict();
-
-export const NestedEnumSubscriptionPaymentMethodWithAggregatesFilterSchema: z.ZodType<Prisma.NestedEnumSubscriptionPaymentMethodWithAggregatesFilter> = z.object({
-  equals: z.lazy(() => SubscriptionPaymentMethodSchema).optional(),
-  in: z.lazy(() => SubscriptionPaymentMethodSchema).array().optional(),
-  notIn: z.lazy(() => SubscriptionPaymentMethodSchema).array().optional(),
-  not: z.union([ z.lazy(() => SubscriptionPaymentMethodSchema),z.lazy(() => NestedEnumSubscriptionPaymentMethodWithAggregatesFilterSchema) ]).optional(),
-  _count: z.lazy(() => NestedIntFilterSchema).optional(),
-  _min: z.lazy(() => NestedEnumSubscriptionPaymentMethodFilterSchema).optional(),
-  _max: z.lazy(() => NestedEnumSubscriptionPaymentMethodFilterSchema).optional()
-}).strict();
-
-export const NestedBoolFilterSchema: z.ZodType<Prisma.NestedBoolFilter> = z.object({
-  equals: z.boolean().optional(),
-  not: z.union([ z.boolean(),z.lazy(() => NestedBoolFilterSchema) ]).optional(),
-}).strict();
-
-export const NestedDecimalFilterSchema: z.ZodType<Prisma.NestedDecimalFilter> = z.object({
-  equals: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  in: z.union([z.number().array(),z.string().array(),z.instanceof(Decimal).array(),z.instanceof(Prisma.Decimal).array(),DecimalJsLikeSchema.array(),]).refine((v) => Array.isArray(v) && (v as any[]).every((v) => isValidDecimalInput(v)), { message: 'Must be a Decimal' }).optional(),
-  notIn: z.union([z.number().array(),z.string().array(),z.instanceof(Decimal).array(),z.instanceof(Prisma.Decimal).array(),DecimalJsLikeSchema.array(),]).refine((v) => Array.isArray(v) && (v as any[]).every((v) => isValidDecimalInput(v)), { message: 'Must be a Decimal' }).optional(),
-  lt: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  lte: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  gt: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  gte: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  not: z.union([ z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }),z.lazy(() => NestedDecimalFilterSchema) ]).optional(),
-}).strict();
-
-export const NestedJsonNullableFilterSchema: z.ZodType<Prisma.NestedJsonNullableFilter> = z.object({
-  equals: InputJsonValueSchema.optional(),
-  path: z.string().array().optional(),
-  mode: z.lazy(() => QueryModeSchema).optional(),
-  string_contains: z.string().optional(),
-  string_starts_with: z.string().optional(),
-  string_ends_with: z.string().optional(),
-  array_starts_with: InputJsonValueSchema.optional().nullable(),
-  array_ends_with: InputJsonValueSchema.optional().nullable(),
-  array_contains: InputJsonValueSchema.optional().nullable(),
-  lt: InputJsonValueSchema.optional(),
-  lte: InputJsonValueSchema.optional(),
-  gt: InputJsonValueSchema.optional(),
-  gte: InputJsonValueSchema.optional(),
-  not: InputJsonValueSchema.optional()
-}).strict();
-
 export const NestedBoolWithAggregatesFilterSchema: z.ZodType<Prisma.NestedBoolWithAggregatesFilter> = z.object({
   equals: z.boolean().optional(),
   not: z.union([ z.boolean(),z.lazy(() => NestedBoolWithAggregatesFilterSchema) ]).optional(),
   _count: z.lazy(() => NestedIntFilterSchema).optional(),
   _min: z.lazy(() => NestedBoolFilterSchema).optional(),
   _max: z.lazy(() => NestedBoolFilterSchema).optional()
-}).strict();
-
-export const NestedDecimalWithAggregatesFilterSchema: z.ZodType<Prisma.NestedDecimalWithAggregatesFilter> = z.object({
-  equals: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  in: z.union([z.number().array(),z.string().array(),z.instanceof(Decimal).array(),z.instanceof(Prisma.Decimal).array(),DecimalJsLikeSchema.array(),]).refine((v) => Array.isArray(v) && (v as any[]).every((v) => isValidDecimalInput(v)), { message: 'Must be a Decimal' }).optional(),
-  notIn: z.union([z.number().array(),z.string().array(),z.instanceof(Decimal).array(),z.instanceof(Prisma.Decimal).array(),DecimalJsLikeSchema.array(),]).refine((v) => Array.isArray(v) && (v as any[]).every((v) => isValidDecimalInput(v)), { message: 'Must be a Decimal' }).optional(),
-  lt: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  lte: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  gt: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  gte: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }).optional(),
-  not: z.union([ z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }),z.lazy(() => NestedDecimalWithAggregatesFilterSchema) ]).optional(),
-  _count: z.lazy(() => NestedIntFilterSchema).optional(),
-  _avg: z.lazy(() => NestedDecimalFilterSchema).optional(),
-  _sum: z.lazy(() => NestedDecimalFilterSchema).optional(),
-  _min: z.lazy(() => NestedDecimalFilterSchema).optional(),
-  _max: z.lazy(() => NestedDecimalFilterSchema).optional()
 }).strict();
 
 export const NestedJsonFilterSchema: z.ZodType<Prisma.NestedJsonFilter> = z.object({
@@ -2715,733 +1476,446 @@ export const NestedJsonFilterSchema: z.ZodType<Prisma.NestedJsonFilter> = z.obje
   not: InputJsonValueSchema.optional()
 }).strict();
 
-export const NestedEnumPaymentStatusFilterSchema: z.ZodType<Prisma.NestedEnumPaymentStatusFilter> = z.object({
-  equals: z.lazy(() => PaymentStatusSchema).optional(),
-  in: z.lazy(() => PaymentStatusSchema).array().optional(),
-  notIn: z.lazy(() => PaymentStatusSchema).array().optional(),
-  not: z.union([ z.lazy(() => PaymentStatusSchema),z.lazy(() => NestedEnumPaymentStatusFilterSchema) ]).optional(),
+export const NestedJsonNullableFilterSchema: z.ZodType<Prisma.NestedJsonNullableFilter> = z.object({
+  equals: InputJsonValueSchema.optional(),
+  path: z.string().array().optional(),
+  mode: z.lazy(() => QueryModeSchema).optional(),
+  string_contains: z.string().optional(),
+  string_starts_with: z.string().optional(),
+  string_ends_with: z.string().optional(),
+  array_starts_with: InputJsonValueSchema.optional().nullable(),
+  array_ends_with: InputJsonValueSchema.optional().nullable(),
+  array_contains: InputJsonValueSchema.optional().nullable(),
+  lt: InputJsonValueSchema.optional(),
+  lte: InputJsonValueSchema.optional(),
+  gt: InputJsonValueSchema.optional(),
+  gte: InputJsonValueSchema.optional(),
+  not: InputJsonValueSchema.optional()
 }).strict();
 
-export const NestedEnumPaymentStatusWithAggregatesFilterSchema: z.ZodType<Prisma.NestedEnumPaymentStatusWithAggregatesFilter> = z.object({
-  equals: z.lazy(() => PaymentStatusSchema).optional(),
-  in: z.lazy(() => PaymentStatusSchema).array().optional(),
-  notIn: z.lazy(() => PaymentStatusSchema).array().optional(),
-  not: z.union([ z.lazy(() => PaymentStatusSchema),z.lazy(() => NestedEnumPaymentStatusWithAggregatesFilterSchema) ]).optional(),
-  _count: z.lazy(() => NestedIntFilterSchema).optional(),
-  _min: z.lazy(() => NestedEnumPaymentStatusFilterSchema).optional(),
-  _max: z.lazy(() => NestedEnumPaymentStatusFilterSchema).optional()
-}).strict();
-
-export const NestedIntWithAggregatesFilterSchema: z.ZodType<Prisma.NestedIntWithAggregatesFilter> = z.object({
-  equals: z.number().optional(),
-  in: z.number().array().optional(),
-  notIn: z.number().array().optional(),
-  lt: z.number().optional(),
-  lte: z.number().optional(),
-  gt: z.number().optional(),
-  gte: z.number().optional(),
-  not: z.union([ z.number(),z.lazy(() => NestedIntWithAggregatesFilterSchema) ]).optional(),
-  _count: z.lazy(() => NestedIntFilterSchema).optional(),
-  _avg: z.lazy(() => NestedFloatFilterSchema).optional(),
-  _sum: z.lazy(() => NestedIntFilterSchema).optional(),
-  _min: z.lazy(() => NestedIntFilterSchema).optional(),
-  _max: z.lazy(() => NestedIntFilterSchema).optional()
-}).strict();
-
-export const NestedFloatFilterSchema: z.ZodType<Prisma.NestedFloatFilter> = z.object({
-  equals: z.number().optional(),
-  in: z.number().array().optional(),
-  notIn: z.number().array().optional(),
-  lt: z.number().optional(),
-  lte: z.number().optional(),
-  gt: z.number().optional(),
-  gte: z.number().optional(),
-  not: z.union([ z.number(),z.lazy(() => NestedFloatFilterSchema) ]).optional(),
-}).strict();
-
-export const SubscriptionCreateWithoutUserInputSchema: z.ZodType<Prisma.SubscriptionCreateWithoutUserInput> = z.object({
-  id: z.string(),
-  status: z.lazy(() => SubscriptionStatusSchema),
-  lemonSqueezyId: z.string(),
-  lemonSubscriptionItemId: z.string().optional().nullable(),
-  lemonCustomerId: z.string(),
-  lemonOrderId: z.string(),
-  lemonProductId: z.string(),
-  lemonVariantId: z.string(),
-  renewsAt: z.coerce.date().optional().nullable(),
-  endsAt: z.coerce.date().optional().nullable(),
-  paymentMethod: z.lazy(() => SubscriptionPaymentMethodSchema),
-  cardBrand: z.string().optional().nullable(),
-  cardLast4: z.string().optional().nullable(),
+export const SiteCreateWithoutUserInputSchema: z.ZodType<Prisma.SiteCreateWithoutUserInput> = z.object({
+  id: z.string().cuid().optional(),
+  name: z.string(),
+  subdomain: z.string(),
+  customDomain: z.string().optional().nullable(),
+  templateId: z.string(),
+  published: z.boolean().optional(),
   createdAt: z.coerce.date().optional(),
   updatedAt: z.coerce.date().optional(),
-  plan: z.lazy(() => PlanCreateNestedOneWithoutSubscriptionsInputSchema)
+  content: z.lazy(() => SiteContentCreateNestedManyWithoutSiteInputSchema).optional(),
+  globalSetting: z.lazy(() => GlobalSettingCreateNestedOneWithoutSiteInputSchema).optional()
 }).strict();
 
-export const SubscriptionUncheckedCreateWithoutUserInputSchema: z.ZodType<Prisma.SubscriptionUncheckedCreateWithoutUserInput> = z.object({
-  id: z.string(),
-  planId: z.string(),
-  status: z.lazy(() => SubscriptionStatusSchema),
-  lemonSqueezyId: z.string(),
-  lemonSubscriptionItemId: z.string().optional().nullable(),
-  lemonCustomerId: z.string(),
-  lemonOrderId: z.string(),
-  lemonProductId: z.string(),
-  lemonVariantId: z.string(),
-  renewsAt: z.coerce.date().optional().nullable(),
-  endsAt: z.coerce.date().optional().nullable(),
-  paymentMethod: z.lazy(() => SubscriptionPaymentMethodSchema),
-  cardBrand: z.string().optional().nullable(),
-  cardLast4: z.string().optional().nullable(),
+export const SiteUncheckedCreateWithoutUserInputSchema: z.ZodType<Prisma.SiteUncheckedCreateWithoutUserInput> = z.object({
+  id: z.string().cuid().optional(),
+  name: z.string(),
+  subdomain: z.string(),
+  customDomain: z.string().optional().nullable(),
+  templateId: z.string(),
+  published: z.boolean().optional(),
   createdAt: z.coerce.date().optional(),
-  updatedAt: z.coerce.date().optional()
+  updatedAt: z.coerce.date().optional(),
+  content: z.lazy(() => SiteContentUncheckedCreateNestedManyWithoutSiteInputSchema).optional(),
+  globalSetting: z.lazy(() => GlobalSettingUncheckedCreateNestedOneWithoutSiteInputSchema).optional()
 }).strict();
 
-export const SubscriptionCreateOrConnectWithoutUserInputSchema: z.ZodType<Prisma.SubscriptionCreateOrConnectWithoutUserInput> = z.object({
-  where: z.lazy(() => SubscriptionWhereUniqueInputSchema),
-  create: z.union([ z.lazy(() => SubscriptionCreateWithoutUserInputSchema),z.lazy(() => SubscriptionUncheckedCreateWithoutUserInputSchema) ]),
+export const SiteCreateOrConnectWithoutUserInputSchema: z.ZodType<Prisma.SiteCreateOrConnectWithoutUserInput> = z.object({
+  where: z.lazy(() => SiteWhereUniqueInputSchema),
+  create: z.union([ z.lazy(() => SiteCreateWithoutUserInputSchema),z.lazy(() => SiteUncheckedCreateWithoutUserInputSchema) ]),
 }).strict();
 
-export const PaymentHistoryCreateWithoutUserInputSchema: z.ZodType<Prisma.PaymentHistoryCreateWithoutUserInput> = z.object({
-  id: z.string(),
-  invoiceId: z.string(),
-  subscriptionId: z.string(),
-  customerId: z.string(),
-  userEmail: z.string(),
-  billingReason: z.string(),
-  status: z.lazy(() => PaymentStatusSchema),
-  statusFormatted: z.string(),
-  currency: z.string(),
-  currencyRate: z.string(),
-  subtotal: z.number().int(),
-  discountTotal: z.number().int(),
-  tax: z.number().int(),
-  taxInclusive: z.boolean(),
-  total: z.number().int(),
-  refundedAmount: z.number().int().optional(),
-  subtotalUsd: z.number().int(),
-  discountTotalUsd: z.number().int(),
-  taxUsd: z.number().int(),
-  totalUsd: z.number().int(),
-  refundedAmountUsd: z.number().int().optional(),
-  cardBrand: z.string().optional().nullable(),
-  cardLastFour: z.string().optional().nullable(),
-  invoiceUrl: z.string().optional().nullable(),
-  testMode: z.boolean().optional(),
-  refundedAt: z.coerce.date().optional().nullable(),
-  createdAt: z.coerce.date().optional(),
-  updatedAt: z.coerce.date().optional()
-}).strict();
-
-export const PaymentHistoryUncheckedCreateWithoutUserInputSchema: z.ZodType<Prisma.PaymentHistoryUncheckedCreateWithoutUserInput> = z.object({
-  id: z.string(),
-  invoiceId: z.string(),
-  subscriptionId: z.string(),
-  customerId: z.string(),
-  userEmail: z.string(),
-  billingReason: z.string(),
-  status: z.lazy(() => PaymentStatusSchema),
-  statusFormatted: z.string(),
-  currency: z.string(),
-  currencyRate: z.string(),
-  subtotal: z.number().int(),
-  discountTotal: z.number().int(),
-  tax: z.number().int(),
-  taxInclusive: z.boolean(),
-  total: z.number().int(),
-  refundedAmount: z.number().int().optional(),
-  subtotalUsd: z.number().int(),
-  discountTotalUsd: z.number().int(),
-  taxUsd: z.number().int(),
-  totalUsd: z.number().int(),
-  refundedAmountUsd: z.number().int().optional(),
-  cardBrand: z.string().optional().nullable(),
-  cardLastFour: z.string().optional().nullable(),
-  invoiceUrl: z.string().optional().nullable(),
-  testMode: z.boolean().optional(),
-  refundedAt: z.coerce.date().optional().nullable(),
-  createdAt: z.coerce.date().optional(),
-  updatedAt: z.coerce.date().optional()
-}).strict();
-
-export const PaymentHistoryCreateOrConnectWithoutUserInputSchema: z.ZodType<Prisma.PaymentHistoryCreateOrConnectWithoutUserInput> = z.object({
-  where: z.lazy(() => PaymentHistoryWhereUniqueInputSchema),
-  create: z.union([ z.lazy(() => PaymentHistoryCreateWithoutUserInputSchema),z.lazy(() => PaymentHistoryUncheckedCreateWithoutUserInputSchema) ]),
-}).strict();
-
-export const PaymentHistoryCreateManyUserInputEnvelopeSchema: z.ZodType<Prisma.PaymentHistoryCreateManyUserInputEnvelope> = z.object({
-  data: z.union([ z.lazy(() => PaymentHistoryCreateManyUserInputSchema),z.lazy(() => PaymentHistoryCreateManyUserInputSchema).array() ]),
+export const SiteCreateManyUserInputEnvelopeSchema: z.ZodType<Prisma.SiteCreateManyUserInputEnvelope> = z.object({
+  data: z.union([ z.lazy(() => SiteCreateManyUserInputSchema),z.lazy(() => SiteCreateManyUserInputSchema).array() ]),
   skipDuplicates: z.boolean().optional()
 }).strict();
 
-export const SubscriptionUpsertWithoutUserInputSchema: z.ZodType<Prisma.SubscriptionUpsertWithoutUserInput> = z.object({
-  update: z.union([ z.lazy(() => SubscriptionUpdateWithoutUserInputSchema),z.lazy(() => SubscriptionUncheckedUpdateWithoutUserInputSchema) ]),
-  create: z.union([ z.lazy(() => SubscriptionCreateWithoutUserInputSchema),z.lazy(() => SubscriptionUncheckedCreateWithoutUserInputSchema) ]),
-  where: z.lazy(() => SubscriptionWhereInputSchema).optional()
+export const SiteUpsertWithWhereUniqueWithoutUserInputSchema: z.ZodType<Prisma.SiteUpsertWithWhereUniqueWithoutUserInput> = z.object({
+  where: z.lazy(() => SiteWhereUniqueInputSchema),
+  update: z.union([ z.lazy(() => SiteUpdateWithoutUserInputSchema),z.lazy(() => SiteUncheckedUpdateWithoutUserInputSchema) ]),
+  create: z.union([ z.lazy(() => SiteCreateWithoutUserInputSchema),z.lazy(() => SiteUncheckedCreateWithoutUserInputSchema) ]),
 }).strict();
 
-export const SubscriptionUpdateToOneWithWhereWithoutUserInputSchema: z.ZodType<Prisma.SubscriptionUpdateToOneWithWhereWithoutUserInput> = z.object({
-  where: z.lazy(() => SubscriptionWhereInputSchema).optional(),
-  data: z.union([ z.lazy(() => SubscriptionUpdateWithoutUserInputSchema),z.lazy(() => SubscriptionUncheckedUpdateWithoutUserInputSchema) ]),
+export const SiteUpdateWithWhereUniqueWithoutUserInputSchema: z.ZodType<Prisma.SiteUpdateWithWhereUniqueWithoutUserInput> = z.object({
+  where: z.lazy(() => SiteWhereUniqueInputSchema),
+  data: z.union([ z.lazy(() => SiteUpdateWithoutUserInputSchema),z.lazy(() => SiteUncheckedUpdateWithoutUserInputSchema) ]),
 }).strict();
 
-export const SubscriptionUpdateWithoutUserInputSchema: z.ZodType<Prisma.SubscriptionUpdateWithoutUserInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  status: z.union([ z.lazy(() => SubscriptionStatusSchema),z.lazy(() => EnumSubscriptionStatusFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSqueezyId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSubscriptionItemId: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  lemonCustomerId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonOrderId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonProductId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonVariantId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  renewsAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  endsAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  paymentMethod: z.union([ z.lazy(() => SubscriptionPaymentMethodSchema),z.lazy(() => EnumSubscriptionPaymentMethodFieldUpdateOperationsInputSchema) ]).optional(),
-  cardBrand: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  cardLast4: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  plan: z.lazy(() => PlanUpdateOneRequiredWithoutSubscriptionsNestedInputSchema).optional()
+export const SiteUpdateManyWithWhereWithoutUserInputSchema: z.ZodType<Prisma.SiteUpdateManyWithWhereWithoutUserInput> = z.object({
+  where: z.lazy(() => SiteScalarWhereInputSchema),
+  data: z.union([ z.lazy(() => SiteUpdateManyMutationInputSchema),z.lazy(() => SiteUncheckedUpdateManyWithoutUserInputSchema) ]),
 }).strict();
 
-export const SubscriptionUncheckedUpdateWithoutUserInputSchema: z.ZodType<Prisma.SubscriptionUncheckedUpdateWithoutUserInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  planId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  status: z.union([ z.lazy(() => SubscriptionStatusSchema),z.lazy(() => EnumSubscriptionStatusFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSqueezyId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSubscriptionItemId: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  lemonCustomerId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonOrderId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonProductId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonVariantId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  renewsAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  endsAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  paymentMethod: z.union([ z.lazy(() => SubscriptionPaymentMethodSchema),z.lazy(() => EnumSubscriptionPaymentMethodFieldUpdateOperationsInputSchema) ]).optional(),
-  cardBrand: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  cardLast4: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-}).strict();
-
-export const PaymentHistoryUpsertWithWhereUniqueWithoutUserInputSchema: z.ZodType<Prisma.PaymentHistoryUpsertWithWhereUniqueWithoutUserInput> = z.object({
-  where: z.lazy(() => PaymentHistoryWhereUniqueInputSchema),
-  update: z.union([ z.lazy(() => PaymentHistoryUpdateWithoutUserInputSchema),z.lazy(() => PaymentHistoryUncheckedUpdateWithoutUserInputSchema) ]),
-  create: z.union([ z.lazy(() => PaymentHistoryCreateWithoutUserInputSchema),z.lazy(() => PaymentHistoryUncheckedCreateWithoutUserInputSchema) ]),
-}).strict();
-
-export const PaymentHistoryUpdateWithWhereUniqueWithoutUserInputSchema: z.ZodType<Prisma.PaymentHistoryUpdateWithWhereUniqueWithoutUserInput> = z.object({
-  where: z.lazy(() => PaymentHistoryWhereUniqueInputSchema),
-  data: z.union([ z.lazy(() => PaymentHistoryUpdateWithoutUserInputSchema),z.lazy(() => PaymentHistoryUncheckedUpdateWithoutUserInputSchema) ]),
-}).strict();
-
-export const PaymentHistoryUpdateManyWithWhereWithoutUserInputSchema: z.ZodType<Prisma.PaymentHistoryUpdateManyWithWhereWithoutUserInput> = z.object({
-  where: z.lazy(() => PaymentHistoryScalarWhereInputSchema),
-  data: z.union([ z.lazy(() => PaymentHistoryUpdateManyMutationInputSchema),z.lazy(() => PaymentHistoryUncheckedUpdateManyWithoutUserInputSchema) ]),
-}).strict();
-
-export const PaymentHistoryScalarWhereInputSchema: z.ZodType<Prisma.PaymentHistoryScalarWhereInput> = z.object({
-  AND: z.union([ z.lazy(() => PaymentHistoryScalarWhereInputSchema),z.lazy(() => PaymentHistoryScalarWhereInputSchema).array() ]).optional(),
-  OR: z.lazy(() => PaymentHistoryScalarWhereInputSchema).array().optional(),
-  NOT: z.union([ z.lazy(() => PaymentHistoryScalarWhereInputSchema),z.lazy(() => PaymentHistoryScalarWhereInputSchema).array() ]).optional(),
+export const SiteScalarWhereInputSchema: z.ZodType<Prisma.SiteScalarWhereInput> = z.object({
+  AND: z.union([ z.lazy(() => SiteScalarWhereInputSchema),z.lazy(() => SiteScalarWhereInputSchema).array() ]).optional(),
+  OR: z.lazy(() => SiteScalarWhereInputSchema).array().optional(),
+  NOT: z.union([ z.lazy(() => SiteScalarWhereInputSchema),z.lazy(() => SiteScalarWhereInputSchema).array() ]).optional(),
   id: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
   userId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  invoiceId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  subscriptionId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  customerId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  userEmail: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  billingReason: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  status: z.union([ z.lazy(() => EnumPaymentStatusFilterSchema),z.lazy(() => PaymentStatusSchema) ]).optional(),
-  statusFormatted: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  currency: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  currencyRate: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  subtotal: z.union([ z.lazy(() => IntFilterSchema),z.number() ]).optional(),
-  discountTotal: z.union([ z.lazy(() => IntFilterSchema),z.number() ]).optional(),
-  tax: z.union([ z.lazy(() => IntFilterSchema),z.number() ]).optional(),
-  taxInclusive: z.union([ z.lazy(() => BoolFilterSchema),z.boolean() ]).optional(),
-  total: z.union([ z.lazy(() => IntFilterSchema),z.number() ]).optional(),
-  refundedAmount: z.union([ z.lazy(() => IntFilterSchema),z.number() ]).optional(),
-  subtotalUsd: z.union([ z.lazy(() => IntFilterSchema),z.number() ]).optional(),
-  discountTotalUsd: z.union([ z.lazy(() => IntFilterSchema),z.number() ]).optional(),
-  taxUsd: z.union([ z.lazy(() => IntFilterSchema),z.number() ]).optional(),
-  totalUsd: z.union([ z.lazy(() => IntFilterSchema),z.number() ]).optional(),
-  refundedAmountUsd: z.union([ z.lazy(() => IntFilterSchema),z.number() ]).optional(),
-  cardBrand: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
-  cardLastFour: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
-  invoiceUrl: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
-  testMode: z.union([ z.lazy(() => BoolFilterSchema),z.boolean() ]).optional(),
-  refundedAt: z.union([ z.lazy(() => DateTimeNullableFilterSchema),z.coerce.date() ]).optional().nullable(),
+  name: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
+  subdomain: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
+  customDomain: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
+  templateId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
+  published: z.union([ z.lazy(() => BoolFilterSchema),z.boolean() ]).optional(),
   createdAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
   updatedAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
 }).strict();
 
-export const UserCreateWithoutSubscriptionInputSchema: z.ZodType<Prisma.UserCreateWithoutSubscriptionInput> = z.object({
-  id: z.string(),
+export const UserCreateWithoutSitesInputSchema: z.ZodType<Prisma.UserCreateWithoutSitesInput> = z.object({
+  id: z.string().cuid().optional(),
   clerkId: z.string(),
   email: z.string(),
-  username: z.string().optional().nullable(),
   createdAt: z.coerce.date().optional(),
-  updatedAt: z.coerce.date().optional(),
-  paymentHistories: z.lazy(() => PaymentHistoryCreateNestedManyWithoutUserInputSchema).optional()
+  updatedAt: z.coerce.date().optional()
 }).strict();
 
-export const UserUncheckedCreateWithoutSubscriptionInputSchema: z.ZodType<Prisma.UserUncheckedCreateWithoutSubscriptionInput> = z.object({
-  id: z.string(),
+export const UserUncheckedCreateWithoutSitesInputSchema: z.ZodType<Prisma.UserUncheckedCreateWithoutSitesInput> = z.object({
+  id: z.string().cuid().optional(),
   clerkId: z.string(),
   email: z.string(),
-  username: z.string().optional().nullable(),
   createdAt: z.coerce.date().optional(),
-  updatedAt: z.coerce.date().optional(),
-  paymentHistories: z.lazy(() => PaymentHistoryUncheckedCreateNestedManyWithoutUserInputSchema).optional()
+  updatedAt: z.coerce.date().optional()
 }).strict();
 
-export const UserCreateOrConnectWithoutSubscriptionInputSchema: z.ZodType<Prisma.UserCreateOrConnectWithoutSubscriptionInput> = z.object({
+export const UserCreateOrConnectWithoutSitesInputSchema: z.ZodType<Prisma.UserCreateOrConnectWithoutSitesInput> = z.object({
   where: z.lazy(() => UserWhereUniqueInputSchema),
-  create: z.union([ z.lazy(() => UserCreateWithoutSubscriptionInputSchema),z.lazy(() => UserUncheckedCreateWithoutSubscriptionInputSchema) ]),
+  create: z.union([ z.lazy(() => UserCreateWithoutSitesInputSchema),z.lazy(() => UserUncheckedCreateWithoutSitesInputSchema) ]),
 }).strict();
 
-export const PlanCreateWithoutSubscriptionsInputSchema: z.ZodType<Prisma.PlanCreateWithoutSubscriptionsInput> = z.object({
-  id: z.string(),
-  title: z.string(),
-  name: z.string(),
-  description: z.string().optional().nullable(),
-  content: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
-  available: z.boolean().optional(),
-  price: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }),
-  lemonSqueezyProductId: z.string(),
-  lemonSqueezyVariantId: z.string(),
-  createdAt: z.coerce.date().optional(),
+export const SiteContentCreateWithoutSiteInputSchema: z.ZodType<Prisma.SiteContentCreateWithoutSiteInput> = z.object({
+  id: z.string().cuid().optional(),
+  pageSlug: z.string(),
+  content: z.union([ z.lazy(() => JsonNullValueInputSchema),InputJsonValueSchema ]),
   updatedAt: z.coerce.date().optional()
 }).strict();
 
-export const PlanUncheckedCreateWithoutSubscriptionsInputSchema: z.ZodType<Prisma.PlanUncheckedCreateWithoutSubscriptionsInput> = z.object({
-  id: z.string(),
-  title: z.string(),
-  name: z.string(),
-  description: z.string().optional().nullable(),
-  content: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
-  available: z.boolean().optional(),
-  price: z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }),
-  lemonSqueezyProductId: z.string(),
-  lemonSqueezyVariantId: z.string(),
-  createdAt: z.coerce.date().optional(),
+export const SiteContentUncheckedCreateWithoutSiteInputSchema: z.ZodType<Prisma.SiteContentUncheckedCreateWithoutSiteInput> = z.object({
+  id: z.string().cuid().optional(),
+  pageSlug: z.string(),
+  content: z.union([ z.lazy(() => JsonNullValueInputSchema),InputJsonValueSchema ]),
   updatedAt: z.coerce.date().optional()
 }).strict();
 
-export const PlanCreateOrConnectWithoutSubscriptionsInputSchema: z.ZodType<Prisma.PlanCreateOrConnectWithoutSubscriptionsInput> = z.object({
-  where: z.lazy(() => PlanWhereUniqueInputSchema),
-  create: z.union([ z.lazy(() => PlanCreateWithoutSubscriptionsInputSchema),z.lazy(() => PlanUncheckedCreateWithoutSubscriptionsInputSchema) ]),
+export const SiteContentCreateOrConnectWithoutSiteInputSchema: z.ZodType<Prisma.SiteContentCreateOrConnectWithoutSiteInput> = z.object({
+  where: z.lazy(() => SiteContentWhereUniqueInputSchema),
+  create: z.union([ z.lazy(() => SiteContentCreateWithoutSiteInputSchema),z.lazy(() => SiteContentUncheckedCreateWithoutSiteInputSchema) ]),
 }).strict();
 
-export const UserUpsertWithoutSubscriptionInputSchema: z.ZodType<Prisma.UserUpsertWithoutSubscriptionInput> = z.object({
-  update: z.union([ z.lazy(() => UserUpdateWithoutSubscriptionInputSchema),z.lazy(() => UserUncheckedUpdateWithoutSubscriptionInputSchema) ]),
-  create: z.union([ z.lazy(() => UserCreateWithoutSubscriptionInputSchema),z.lazy(() => UserUncheckedCreateWithoutSubscriptionInputSchema) ]),
-  where: z.lazy(() => UserWhereInputSchema).optional()
-}).strict();
-
-export const UserUpdateToOneWithWhereWithoutSubscriptionInputSchema: z.ZodType<Prisma.UserUpdateToOneWithWhereWithoutSubscriptionInput> = z.object({
-  where: z.lazy(() => UserWhereInputSchema).optional(),
-  data: z.union([ z.lazy(() => UserUpdateWithoutSubscriptionInputSchema),z.lazy(() => UserUncheckedUpdateWithoutSubscriptionInputSchema) ]),
-}).strict();
-
-export const UserUpdateWithoutSubscriptionInputSchema: z.ZodType<Prisma.UserUpdateWithoutSubscriptionInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  clerkId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  email: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  username: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  paymentHistories: z.lazy(() => PaymentHistoryUpdateManyWithoutUserNestedInputSchema).optional()
-}).strict();
-
-export const UserUncheckedUpdateWithoutSubscriptionInputSchema: z.ZodType<Prisma.UserUncheckedUpdateWithoutSubscriptionInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  clerkId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  email: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  username: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  paymentHistories: z.lazy(() => PaymentHistoryUncheckedUpdateManyWithoutUserNestedInputSchema).optional()
-}).strict();
-
-export const PlanUpsertWithoutSubscriptionsInputSchema: z.ZodType<Prisma.PlanUpsertWithoutSubscriptionsInput> = z.object({
-  update: z.union([ z.lazy(() => PlanUpdateWithoutSubscriptionsInputSchema),z.lazy(() => PlanUncheckedUpdateWithoutSubscriptionsInputSchema) ]),
-  create: z.union([ z.lazy(() => PlanCreateWithoutSubscriptionsInputSchema),z.lazy(() => PlanUncheckedCreateWithoutSubscriptionsInputSchema) ]),
-  where: z.lazy(() => PlanWhereInputSchema).optional()
-}).strict();
-
-export const PlanUpdateToOneWithWhereWithoutSubscriptionsInputSchema: z.ZodType<Prisma.PlanUpdateToOneWithWhereWithoutSubscriptionsInput> = z.object({
-  where: z.lazy(() => PlanWhereInputSchema).optional(),
-  data: z.union([ z.lazy(() => PlanUpdateWithoutSubscriptionsInputSchema),z.lazy(() => PlanUncheckedUpdateWithoutSubscriptionsInputSchema) ]),
-}).strict();
-
-export const PlanUpdateWithoutSubscriptionsInputSchema: z.ZodType<Prisma.PlanUpdateWithoutSubscriptionsInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  title: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  name: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  description: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  content: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
-  available: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
-  price: z.union([ z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }),z.lazy(() => DecimalFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSqueezyProductId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSqueezyVariantId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-}).strict();
-
-export const PlanUncheckedUpdateWithoutSubscriptionsInputSchema: z.ZodType<Prisma.PlanUncheckedUpdateWithoutSubscriptionsInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  title: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  name: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  description: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  content: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
-  available: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
-  price: z.union([ z.union([z.number(),z.string(),z.instanceof(Decimal),z.instanceof(Prisma.Decimal),DecimalJsLikeSchema,]).refine((v) => isValidDecimalInput(v), { message: 'Must be a Decimal' }),z.lazy(() => DecimalFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSqueezyProductId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSqueezyVariantId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-}).strict();
-
-export const SubscriptionCreateWithoutPlanInputSchema: z.ZodType<Prisma.SubscriptionCreateWithoutPlanInput> = z.object({
-  id: z.string(),
-  status: z.lazy(() => SubscriptionStatusSchema),
-  lemonSqueezyId: z.string(),
-  lemonSubscriptionItemId: z.string().optional().nullable(),
-  lemonCustomerId: z.string(),
-  lemonOrderId: z.string(),
-  lemonProductId: z.string(),
-  lemonVariantId: z.string(),
-  renewsAt: z.coerce.date().optional().nullable(),
-  endsAt: z.coerce.date().optional().nullable(),
-  paymentMethod: z.lazy(() => SubscriptionPaymentMethodSchema),
-  cardBrand: z.string().optional().nullable(),
-  cardLast4: z.string().optional().nullable(),
-  createdAt: z.coerce.date().optional(),
-  updatedAt: z.coerce.date().optional(),
-  user: z.lazy(() => UserCreateNestedOneWithoutSubscriptionInputSchema)
-}).strict();
-
-export const SubscriptionUncheckedCreateWithoutPlanInputSchema: z.ZodType<Prisma.SubscriptionUncheckedCreateWithoutPlanInput> = z.object({
-  id: z.string(),
-  userId: z.string(),
-  status: z.lazy(() => SubscriptionStatusSchema),
-  lemonSqueezyId: z.string(),
-  lemonSubscriptionItemId: z.string().optional().nullable(),
-  lemonCustomerId: z.string(),
-  lemonOrderId: z.string(),
-  lemonProductId: z.string(),
-  lemonVariantId: z.string(),
-  renewsAt: z.coerce.date().optional().nullable(),
-  endsAt: z.coerce.date().optional().nullable(),
-  paymentMethod: z.lazy(() => SubscriptionPaymentMethodSchema),
-  cardBrand: z.string().optional().nullable(),
-  cardLast4: z.string().optional().nullable(),
-  createdAt: z.coerce.date().optional(),
-  updatedAt: z.coerce.date().optional()
-}).strict();
-
-export const SubscriptionCreateOrConnectWithoutPlanInputSchema: z.ZodType<Prisma.SubscriptionCreateOrConnectWithoutPlanInput> = z.object({
-  where: z.lazy(() => SubscriptionWhereUniqueInputSchema),
-  create: z.union([ z.lazy(() => SubscriptionCreateWithoutPlanInputSchema),z.lazy(() => SubscriptionUncheckedCreateWithoutPlanInputSchema) ]),
-}).strict();
-
-export const SubscriptionCreateManyPlanInputEnvelopeSchema: z.ZodType<Prisma.SubscriptionCreateManyPlanInputEnvelope> = z.object({
-  data: z.union([ z.lazy(() => SubscriptionCreateManyPlanInputSchema),z.lazy(() => SubscriptionCreateManyPlanInputSchema).array() ]),
+export const SiteContentCreateManySiteInputEnvelopeSchema: z.ZodType<Prisma.SiteContentCreateManySiteInputEnvelope> = z.object({
+  data: z.union([ z.lazy(() => SiteContentCreateManySiteInputSchema),z.lazy(() => SiteContentCreateManySiteInputSchema).array() ]),
   skipDuplicates: z.boolean().optional()
 }).strict();
 
-export const SubscriptionUpsertWithWhereUniqueWithoutPlanInputSchema: z.ZodType<Prisma.SubscriptionUpsertWithWhereUniqueWithoutPlanInput> = z.object({
-  where: z.lazy(() => SubscriptionWhereUniqueInputSchema),
-  update: z.union([ z.lazy(() => SubscriptionUpdateWithoutPlanInputSchema),z.lazy(() => SubscriptionUncheckedUpdateWithoutPlanInputSchema) ]),
-  create: z.union([ z.lazy(() => SubscriptionCreateWithoutPlanInputSchema),z.lazy(() => SubscriptionUncheckedCreateWithoutPlanInputSchema) ]),
+export const GlobalSettingCreateWithoutSiteInputSchema: z.ZodType<Prisma.GlobalSettingCreateWithoutSiteInput> = z.object({
+  headerConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  footerConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  popupConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  scripts: z.string().optional().nullable(),
+  updatedAt: z.coerce.date().optional()
 }).strict();
 
-export const SubscriptionUpdateWithWhereUniqueWithoutPlanInputSchema: z.ZodType<Prisma.SubscriptionUpdateWithWhereUniqueWithoutPlanInput> = z.object({
-  where: z.lazy(() => SubscriptionWhereUniqueInputSchema),
-  data: z.union([ z.lazy(() => SubscriptionUpdateWithoutPlanInputSchema),z.lazy(() => SubscriptionUncheckedUpdateWithoutPlanInputSchema) ]),
+export const GlobalSettingUncheckedCreateWithoutSiteInputSchema: z.ZodType<Prisma.GlobalSettingUncheckedCreateWithoutSiteInput> = z.object({
+  headerConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  footerConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  popupConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  scripts: z.string().optional().nullable(),
+  updatedAt: z.coerce.date().optional()
 }).strict();
 
-export const SubscriptionUpdateManyWithWhereWithoutPlanInputSchema: z.ZodType<Prisma.SubscriptionUpdateManyWithWhereWithoutPlanInput> = z.object({
-  where: z.lazy(() => SubscriptionScalarWhereInputSchema),
-  data: z.union([ z.lazy(() => SubscriptionUpdateManyMutationInputSchema),z.lazy(() => SubscriptionUncheckedUpdateManyWithoutPlanInputSchema) ]),
+export const GlobalSettingCreateOrConnectWithoutSiteInputSchema: z.ZodType<Prisma.GlobalSettingCreateOrConnectWithoutSiteInput> = z.object({
+  where: z.lazy(() => GlobalSettingWhereUniqueInputSchema),
+  create: z.union([ z.lazy(() => GlobalSettingCreateWithoutSiteInputSchema),z.lazy(() => GlobalSettingUncheckedCreateWithoutSiteInputSchema) ]),
 }).strict();
 
-export const SubscriptionScalarWhereInputSchema: z.ZodType<Prisma.SubscriptionScalarWhereInput> = z.object({
-  AND: z.union([ z.lazy(() => SubscriptionScalarWhereInputSchema),z.lazy(() => SubscriptionScalarWhereInputSchema).array() ]).optional(),
-  OR: z.lazy(() => SubscriptionScalarWhereInputSchema).array().optional(),
-  NOT: z.union([ z.lazy(() => SubscriptionScalarWhereInputSchema),z.lazy(() => SubscriptionScalarWhereInputSchema).array() ]).optional(),
-  id: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  userId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  planId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  status: z.union([ z.lazy(() => EnumSubscriptionStatusFilterSchema),z.lazy(() => SubscriptionStatusSchema) ]).optional(),
-  lemonSqueezyId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  lemonSubscriptionItemId: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
-  lemonCustomerId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  lemonOrderId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  lemonProductId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  lemonVariantId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
-  renewsAt: z.union([ z.lazy(() => DateTimeNullableFilterSchema),z.coerce.date() ]).optional().nullable(),
-  endsAt: z.union([ z.lazy(() => DateTimeNullableFilterSchema),z.coerce.date() ]).optional().nullable(),
-  paymentMethod: z.union([ z.lazy(() => EnumSubscriptionPaymentMethodFilterSchema),z.lazy(() => SubscriptionPaymentMethodSchema) ]).optional(),
-  cardBrand: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
-  cardLast4: z.union([ z.lazy(() => StringNullableFilterSchema),z.string() ]).optional().nullable(),
-  createdAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
-  updatedAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
-}).strict();
-
-export const UserCreateWithoutPaymentHistoriesInputSchema: z.ZodType<Prisma.UserCreateWithoutPaymentHistoriesInput> = z.object({
-  id: z.string(),
-  clerkId: z.string(),
-  email: z.string(),
-  username: z.string().optional().nullable(),
-  createdAt: z.coerce.date().optional(),
-  updatedAt: z.coerce.date().optional(),
-  subscription: z.lazy(() => SubscriptionCreateNestedOneWithoutUserInputSchema).optional()
-}).strict();
-
-export const UserUncheckedCreateWithoutPaymentHistoriesInputSchema: z.ZodType<Prisma.UserUncheckedCreateWithoutPaymentHistoriesInput> = z.object({
-  id: z.string(),
-  clerkId: z.string(),
-  email: z.string(),
-  username: z.string().optional().nullable(),
-  createdAt: z.coerce.date().optional(),
-  updatedAt: z.coerce.date().optional(),
-  subscription: z.lazy(() => SubscriptionUncheckedCreateNestedOneWithoutUserInputSchema).optional()
-}).strict();
-
-export const UserCreateOrConnectWithoutPaymentHistoriesInputSchema: z.ZodType<Prisma.UserCreateOrConnectWithoutPaymentHistoriesInput> = z.object({
-  where: z.lazy(() => UserWhereUniqueInputSchema),
-  create: z.union([ z.lazy(() => UserCreateWithoutPaymentHistoriesInputSchema),z.lazy(() => UserUncheckedCreateWithoutPaymentHistoriesInputSchema) ]),
-}).strict();
-
-export const UserUpsertWithoutPaymentHistoriesInputSchema: z.ZodType<Prisma.UserUpsertWithoutPaymentHistoriesInput> = z.object({
-  update: z.union([ z.lazy(() => UserUpdateWithoutPaymentHistoriesInputSchema),z.lazy(() => UserUncheckedUpdateWithoutPaymentHistoriesInputSchema) ]),
-  create: z.union([ z.lazy(() => UserCreateWithoutPaymentHistoriesInputSchema),z.lazy(() => UserUncheckedCreateWithoutPaymentHistoriesInputSchema) ]),
+export const UserUpsertWithoutSitesInputSchema: z.ZodType<Prisma.UserUpsertWithoutSitesInput> = z.object({
+  update: z.union([ z.lazy(() => UserUpdateWithoutSitesInputSchema),z.lazy(() => UserUncheckedUpdateWithoutSitesInputSchema) ]),
+  create: z.union([ z.lazy(() => UserCreateWithoutSitesInputSchema),z.lazy(() => UserUncheckedCreateWithoutSitesInputSchema) ]),
   where: z.lazy(() => UserWhereInputSchema).optional()
 }).strict();
 
-export const UserUpdateToOneWithWhereWithoutPaymentHistoriesInputSchema: z.ZodType<Prisma.UserUpdateToOneWithWhereWithoutPaymentHistoriesInput> = z.object({
+export const UserUpdateToOneWithWhereWithoutSitesInputSchema: z.ZodType<Prisma.UserUpdateToOneWithWhereWithoutSitesInput> = z.object({
   where: z.lazy(() => UserWhereInputSchema).optional(),
-  data: z.union([ z.lazy(() => UserUpdateWithoutPaymentHistoriesInputSchema),z.lazy(() => UserUncheckedUpdateWithoutPaymentHistoriesInputSchema) ]),
+  data: z.union([ z.lazy(() => UserUpdateWithoutSitesInputSchema),z.lazy(() => UserUncheckedUpdateWithoutSitesInputSchema) ]),
 }).strict();
 
-export const UserUpdateWithoutPaymentHistoriesInputSchema: z.ZodType<Prisma.UserUpdateWithoutPaymentHistoriesInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+export const UserUpdateWithoutSitesInputSchema: z.ZodType<Prisma.UserUpdateWithoutSitesInput> = z.object({
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
   clerkId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
   email: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  username: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
   createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
   updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  subscription: z.lazy(() => SubscriptionUpdateOneWithoutUserNestedInputSchema).optional()
 }).strict();
 
-export const UserUncheckedUpdateWithoutPaymentHistoriesInputSchema: z.ZodType<Prisma.UserUncheckedUpdateWithoutPaymentHistoriesInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+export const UserUncheckedUpdateWithoutSitesInputSchema: z.ZodType<Prisma.UserUncheckedUpdateWithoutSitesInput> = z.object({
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
   clerkId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
   email: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  username: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
   createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
   updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  subscription: z.lazy(() => SubscriptionUncheckedUpdateOneWithoutUserNestedInputSchema).optional()
 }).strict();
 
-export const PaymentHistoryCreateManyUserInputSchema: z.ZodType<Prisma.PaymentHistoryCreateManyUserInput> = z.object({
-  id: z.string(),
-  invoiceId: z.string(),
-  subscriptionId: z.string(),
-  customerId: z.string(),
-  userEmail: z.string(),
-  billingReason: z.string(),
-  status: z.lazy(() => PaymentStatusSchema),
-  statusFormatted: z.string(),
-  currency: z.string(),
-  currencyRate: z.string(),
-  subtotal: z.number().int(),
-  discountTotal: z.number().int(),
-  tax: z.number().int(),
-  taxInclusive: z.boolean(),
-  total: z.number().int(),
-  refundedAmount: z.number().int().optional(),
-  subtotalUsd: z.number().int(),
-  discountTotalUsd: z.number().int(),
-  taxUsd: z.number().int(),
-  totalUsd: z.number().int(),
-  refundedAmountUsd: z.number().int().optional(),
-  cardBrand: z.string().optional().nullable(),
-  cardLastFour: z.string().optional().nullable(),
-  invoiceUrl: z.string().optional().nullable(),
-  testMode: z.boolean().optional(),
-  refundedAt: z.coerce.date().optional().nullable(),
+export const SiteContentUpsertWithWhereUniqueWithoutSiteInputSchema: z.ZodType<Prisma.SiteContentUpsertWithWhereUniqueWithoutSiteInput> = z.object({
+  where: z.lazy(() => SiteContentWhereUniqueInputSchema),
+  update: z.union([ z.lazy(() => SiteContentUpdateWithoutSiteInputSchema),z.lazy(() => SiteContentUncheckedUpdateWithoutSiteInputSchema) ]),
+  create: z.union([ z.lazy(() => SiteContentCreateWithoutSiteInputSchema),z.lazy(() => SiteContentUncheckedCreateWithoutSiteInputSchema) ]),
+}).strict();
+
+export const SiteContentUpdateWithWhereUniqueWithoutSiteInputSchema: z.ZodType<Prisma.SiteContentUpdateWithWhereUniqueWithoutSiteInput> = z.object({
+  where: z.lazy(() => SiteContentWhereUniqueInputSchema),
+  data: z.union([ z.lazy(() => SiteContentUpdateWithoutSiteInputSchema),z.lazy(() => SiteContentUncheckedUpdateWithoutSiteInputSchema) ]),
+}).strict();
+
+export const SiteContentUpdateManyWithWhereWithoutSiteInputSchema: z.ZodType<Prisma.SiteContentUpdateManyWithWhereWithoutSiteInput> = z.object({
+  where: z.lazy(() => SiteContentScalarWhereInputSchema),
+  data: z.union([ z.lazy(() => SiteContentUpdateManyMutationInputSchema),z.lazy(() => SiteContentUncheckedUpdateManyWithoutSiteInputSchema) ]),
+}).strict();
+
+export const SiteContentScalarWhereInputSchema: z.ZodType<Prisma.SiteContentScalarWhereInput> = z.object({
+  AND: z.union([ z.lazy(() => SiteContentScalarWhereInputSchema),z.lazy(() => SiteContentScalarWhereInputSchema).array() ]).optional(),
+  OR: z.lazy(() => SiteContentScalarWhereInputSchema).array().optional(),
+  NOT: z.union([ z.lazy(() => SiteContentScalarWhereInputSchema),z.lazy(() => SiteContentScalarWhereInputSchema).array() ]).optional(),
+  id: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
+  siteId: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
+  pageSlug: z.union([ z.lazy(() => StringFilterSchema),z.string() ]).optional(),
+  content: z.lazy(() => JsonFilterSchema).optional(),
+  updatedAt: z.union([ z.lazy(() => DateTimeFilterSchema),z.coerce.date() ]).optional(),
+}).strict();
+
+export const GlobalSettingUpsertWithoutSiteInputSchema: z.ZodType<Prisma.GlobalSettingUpsertWithoutSiteInput> = z.object({
+  update: z.union([ z.lazy(() => GlobalSettingUpdateWithoutSiteInputSchema),z.lazy(() => GlobalSettingUncheckedUpdateWithoutSiteInputSchema) ]),
+  create: z.union([ z.lazy(() => GlobalSettingCreateWithoutSiteInputSchema),z.lazy(() => GlobalSettingUncheckedCreateWithoutSiteInputSchema) ]),
+  where: z.lazy(() => GlobalSettingWhereInputSchema).optional()
+}).strict();
+
+export const GlobalSettingUpdateToOneWithWhereWithoutSiteInputSchema: z.ZodType<Prisma.GlobalSettingUpdateToOneWithWhereWithoutSiteInput> = z.object({
+  where: z.lazy(() => GlobalSettingWhereInputSchema).optional(),
+  data: z.union([ z.lazy(() => GlobalSettingUpdateWithoutSiteInputSchema),z.lazy(() => GlobalSettingUncheckedUpdateWithoutSiteInputSchema) ]),
+}).strict();
+
+export const GlobalSettingUpdateWithoutSiteInputSchema: z.ZodType<Prisma.GlobalSettingUpdateWithoutSiteInput> = z.object({
+  headerConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  footerConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  popupConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  scripts: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
+  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+}).strict();
+
+export const GlobalSettingUncheckedUpdateWithoutSiteInputSchema: z.ZodType<Prisma.GlobalSettingUncheckedUpdateWithoutSiteInput> = z.object({
+  headerConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  footerConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  popupConfig: z.union([ z.lazy(() => NullableJsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  scripts: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
+  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+}).strict();
+
+export const SiteCreateWithoutContentInputSchema: z.ZodType<Prisma.SiteCreateWithoutContentInput> = z.object({
+  id: z.string().cuid().optional(),
+  name: z.string(),
+  subdomain: z.string(),
+  customDomain: z.string().optional().nullable(),
+  templateId: z.string(),
+  published: z.boolean().optional(),
   createdAt: z.coerce.date().optional(),
-  updatedAt: z.coerce.date().optional()
+  updatedAt: z.coerce.date().optional(),
+  user: z.lazy(() => UserCreateNestedOneWithoutSitesInputSchema),
+  globalSetting: z.lazy(() => GlobalSettingCreateNestedOneWithoutSiteInputSchema).optional()
 }).strict();
 
-export const PaymentHistoryUpdateWithoutUserInputSchema: z.ZodType<Prisma.PaymentHistoryUpdateWithoutUserInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  invoiceId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  subscriptionId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  customerId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  userEmail: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  billingReason: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  status: z.union([ z.lazy(() => PaymentStatusSchema),z.lazy(() => EnumPaymentStatusFieldUpdateOperationsInputSchema) ]).optional(),
-  statusFormatted: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  currency: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  currencyRate: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  subtotal: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  discountTotal: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  tax: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  taxInclusive: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
-  total: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  refundedAmount: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  subtotalUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  discountTotalUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  taxUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  totalUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  refundedAmountUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  cardBrand: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  cardLastFour: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  invoiceUrl: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  testMode: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
-  refundedAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-}).strict();
-
-export const PaymentHistoryUncheckedUpdateWithoutUserInputSchema: z.ZodType<Prisma.PaymentHistoryUncheckedUpdateWithoutUserInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  invoiceId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  subscriptionId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  customerId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  userEmail: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  billingReason: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  status: z.union([ z.lazy(() => PaymentStatusSchema),z.lazy(() => EnumPaymentStatusFieldUpdateOperationsInputSchema) ]).optional(),
-  statusFormatted: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  currency: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  currencyRate: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  subtotal: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  discountTotal: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  tax: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  taxInclusive: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
-  total: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  refundedAmount: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  subtotalUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  discountTotalUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  taxUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  totalUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  refundedAmountUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  cardBrand: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  cardLastFour: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  invoiceUrl: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  testMode: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
-  refundedAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-}).strict();
-
-export const PaymentHistoryUncheckedUpdateManyWithoutUserInputSchema: z.ZodType<Prisma.PaymentHistoryUncheckedUpdateManyWithoutUserInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  invoiceId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  subscriptionId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  customerId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  userEmail: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  billingReason: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  status: z.union([ z.lazy(() => PaymentStatusSchema),z.lazy(() => EnumPaymentStatusFieldUpdateOperationsInputSchema) ]).optional(),
-  statusFormatted: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  currency: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  currencyRate: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  subtotal: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  discountTotal: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  tax: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  taxInclusive: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
-  total: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  refundedAmount: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  subtotalUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  discountTotalUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  taxUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  totalUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  refundedAmountUsd: z.union([ z.number().int(),z.lazy(() => IntFieldUpdateOperationsInputSchema) ]).optional(),
-  cardBrand: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  cardLastFour: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  invoiceUrl: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  testMode: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
-  refundedAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-}).strict();
-
-export const SubscriptionCreateManyPlanInputSchema: z.ZodType<Prisma.SubscriptionCreateManyPlanInput> = z.object({
-  id: z.string(),
+export const SiteUncheckedCreateWithoutContentInputSchema: z.ZodType<Prisma.SiteUncheckedCreateWithoutContentInput> = z.object({
+  id: z.string().cuid().optional(),
   userId: z.string(),
-  status: z.lazy(() => SubscriptionStatusSchema),
-  lemonSqueezyId: z.string(),
-  lemonSubscriptionItemId: z.string().optional().nullable(),
-  lemonCustomerId: z.string(),
-  lemonOrderId: z.string(),
-  lemonProductId: z.string(),
-  lemonVariantId: z.string(),
-  renewsAt: z.coerce.date().optional().nullable(),
-  endsAt: z.coerce.date().optional().nullable(),
-  paymentMethod: z.lazy(() => SubscriptionPaymentMethodSchema),
-  cardBrand: z.string().optional().nullable(),
-  cardLast4: z.string().optional().nullable(),
+  name: z.string(),
+  subdomain: z.string(),
+  customDomain: z.string().optional().nullable(),
+  templateId: z.string(),
+  published: z.boolean().optional(),
+  createdAt: z.coerce.date().optional(),
+  updatedAt: z.coerce.date().optional(),
+  globalSetting: z.lazy(() => GlobalSettingUncheckedCreateNestedOneWithoutSiteInputSchema).optional()
+}).strict();
+
+export const SiteCreateOrConnectWithoutContentInputSchema: z.ZodType<Prisma.SiteCreateOrConnectWithoutContentInput> = z.object({
+  where: z.lazy(() => SiteWhereUniqueInputSchema),
+  create: z.union([ z.lazy(() => SiteCreateWithoutContentInputSchema),z.lazy(() => SiteUncheckedCreateWithoutContentInputSchema) ]),
+}).strict();
+
+export const SiteUpsertWithoutContentInputSchema: z.ZodType<Prisma.SiteUpsertWithoutContentInput> = z.object({
+  update: z.union([ z.lazy(() => SiteUpdateWithoutContentInputSchema),z.lazy(() => SiteUncheckedUpdateWithoutContentInputSchema) ]),
+  create: z.union([ z.lazy(() => SiteCreateWithoutContentInputSchema),z.lazy(() => SiteUncheckedCreateWithoutContentInputSchema) ]),
+  where: z.lazy(() => SiteWhereInputSchema).optional()
+}).strict();
+
+export const SiteUpdateToOneWithWhereWithoutContentInputSchema: z.ZodType<Prisma.SiteUpdateToOneWithWhereWithoutContentInput> = z.object({
+  where: z.lazy(() => SiteWhereInputSchema).optional(),
+  data: z.union([ z.lazy(() => SiteUpdateWithoutContentInputSchema),z.lazy(() => SiteUncheckedUpdateWithoutContentInputSchema) ]),
+}).strict();
+
+export const SiteUpdateWithoutContentInputSchema: z.ZodType<Prisma.SiteUpdateWithoutContentInput> = z.object({
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  name: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  subdomain: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  customDomain: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
+  templateId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  published: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
+  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+  user: z.lazy(() => UserUpdateOneRequiredWithoutSitesNestedInputSchema).optional(),
+  globalSetting: z.lazy(() => GlobalSettingUpdateOneWithoutSiteNestedInputSchema).optional()
+}).strict();
+
+export const SiteUncheckedUpdateWithoutContentInputSchema: z.ZodType<Prisma.SiteUncheckedUpdateWithoutContentInput> = z.object({
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  userId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  name: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  subdomain: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  customDomain: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
+  templateId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  published: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
+  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+  globalSetting: z.lazy(() => GlobalSettingUncheckedUpdateOneWithoutSiteNestedInputSchema).optional()
+}).strict();
+
+export const SiteCreateWithoutGlobalSettingInputSchema: z.ZodType<Prisma.SiteCreateWithoutGlobalSettingInput> = z.object({
+  id: z.string().cuid().optional(),
+  name: z.string(),
+  subdomain: z.string(),
+  customDomain: z.string().optional().nullable(),
+  templateId: z.string(),
+  published: z.boolean().optional(),
+  createdAt: z.coerce.date().optional(),
+  updatedAt: z.coerce.date().optional(),
+  user: z.lazy(() => UserCreateNestedOneWithoutSitesInputSchema),
+  content: z.lazy(() => SiteContentCreateNestedManyWithoutSiteInputSchema).optional()
+}).strict();
+
+export const SiteUncheckedCreateWithoutGlobalSettingInputSchema: z.ZodType<Prisma.SiteUncheckedCreateWithoutGlobalSettingInput> = z.object({
+  id: z.string().cuid().optional(),
+  userId: z.string(),
+  name: z.string(),
+  subdomain: z.string(),
+  customDomain: z.string().optional().nullable(),
+  templateId: z.string(),
+  published: z.boolean().optional(),
+  createdAt: z.coerce.date().optional(),
+  updatedAt: z.coerce.date().optional(),
+  content: z.lazy(() => SiteContentUncheckedCreateNestedManyWithoutSiteInputSchema).optional()
+}).strict();
+
+export const SiteCreateOrConnectWithoutGlobalSettingInputSchema: z.ZodType<Prisma.SiteCreateOrConnectWithoutGlobalSettingInput> = z.object({
+  where: z.lazy(() => SiteWhereUniqueInputSchema),
+  create: z.union([ z.lazy(() => SiteCreateWithoutGlobalSettingInputSchema),z.lazy(() => SiteUncheckedCreateWithoutGlobalSettingInputSchema) ]),
+}).strict();
+
+export const SiteUpsertWithoutGlobalSettingInputSchema: z.ZodType<Prisma.SiteUpsertWithoutGlobalSettingInput> = z.object({
+  update: z.union([ z.lazy(() => SiteUpdateWithoutGlobalSettingInputSchema),z.lazy(() => SiteUncheckedUpdateWithoutGlobalSettingInputSchema) ]),
+  create: z.union([ z.lazy(() => SiteCreateWithoutGlobalSettingInputSchema),z.lazy(() => SiteUncheckedCreateWithoutGlobalSettingInputSchema) ]),
+  where: z.lazy(() => SiteWhereInputSchema).optional()
+}).strict();
+
+export const SiteUpdateToOneWithWhereWithoutGlobalSettingInputSchema: z.ZodType<Prisma.SiteUpdateToOneWithWhereWithoutGlobalSettingInput> = z.object({
+  where: z.lazy(() => SiteWhereInputSchema).optional(),
+  data: z.union([ z.lazy(() => SiteUpdateWithoutGlobalSettingInputSchema),z.lazy(() => SiteUncheckedUpdateWithoutGlobalSettingInputSchema) ]),
+}).strict();
+
+export const SiteUpdateWithoutGlobalSettingInputSchema: z.ZodType<Prisma.SiteUpdateWithoutGlobalSettingInput> = z.object({
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  name: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  subdomain: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  customDomain: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
+  templateId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  published: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
+  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+  user: z.lazy(() => UserUpdateOneRequiredWithoutSitesNestedInputSchema).optional(),
+  content: z.lazy(() => SiteContentUpdateManyWithoutSiteNestedInputSchema).optional()
+}).strict();
+
+export const SiteUncheckedUpdateWithoutGlobalSettingInputSchema: z.ZodType<Prisma.SiteUncheckedUpdateWithoutGlobalSettingInput> = z.object({
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  userId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  name: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  subdomain: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  customDomain: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
+  templateId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  published: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
+  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+  content: z.lazy(() => SiteContentUncheckedUpdateManyWithoutSiteNestedInputSchema).optional()
+}).strict();
+
+export const SiteCreateManyUserInputSchema: z.ZodType<Prisma.SiteCreateManyUserInput> = z.object({
+  id: z.string().cuid().optional(),
+  name: z.string(),
+  subdomain: z.string(),
+  customDomain: z.string().optional().nullable(),
+  templateId: z.string(),
+  published: z.boolean().optional(),
   createdAt: z.coerce.date().optional(),
   updatedAt: z.coerce.date().optional()
 }).strict();
 
-export const SubscriptionUpdateWithoutPlanInputSchema: z.ZodType<Prisma.SubscriptionUpdateWithoutPlanInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  status: z.union([ z.lazy(() => SubscriptionStatusSchema),z.lazy(() => EnumSubscriptionStatusFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSqueezyId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSubscriptionItemId: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  lemonCustomerId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonOrderId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonProductId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonVariantId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  renewsAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  endsAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  paymentMethod: z.union([ z.lazy(() => SubscriptionPaymentMethodSchema),z.lazy(() => EnumSubscriptionPaymentMethodFieldUpdateOperationsInputSchema) ]).optional(),
-  cardBrand: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  cardLast4: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
+export const SiteUpdateWithoutUserInputSchema: z.ZodType<Prisma.SiteUpdateWithoutUserInput> = z.object({
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  name: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  subdomain: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  customDomain: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
+  templateId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  published: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
   createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
   updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
-  user: z.lazy(() => UserUpdateOneRequiredWithoutSubscriptionNestedInputSchema).optional()
+  content: z.lazy(() => SiteContentUpdateManyWithoutSiteNestedInputSchema).optional(),
+  globalSetting: z.lazy(() => GlobalSettingUpdateOneWithoutSiteNestedInputSchema).optional()
 }).strict();
 
-export const SubscriptionUncheckedUpdateWithoutPlanInputSchema: z.ZodType<Prisma.SubscriptionUncheckedUpdateWithoutPlanInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  userId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  status: z.union([ z.lazy(() => SubscriptionStatusSchema),z.lazy(() => EnumSubscriptionStatusFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSqueezyId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSubscriptionItemId: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  lemonCustomerId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonOrderId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonProductId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonVariantId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  renewsAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  endsAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  paymentMethod: z.union([ z.lazy(() => SubscriptionPaymentMethodSchema),z.lazy(() => EnumSubscriptionPaymentMethodFieldUpdateOperationsInputSchema) ]).optional(),
-  cardBrand: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  cardLast4: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
+export const SiteUncheckedUpdateWithoutUserInputSchema: z.ZodType<Prisma.SiteUncheckedUpdateWithoutUserInput> = z.object({
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  name: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  subdomain: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  customDomain: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
+  templateId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  published: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
+  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+  content: z.lazy(() => SiteContentUncheckedUpdateManyWithoutSiteNestedInputSchema).optional(),
+  globalSetting: z.lazy(() => GlobalSettingUncheckedUpdateOneWithoutSiteNestedInputSchema).optional()
+}).strict();
+
+export const SiteUncheckedUpdateManyWithoutUserInputSchema: z.ZodType<Prisma.SiteUncheckedUpdateManyWithoutUserInput> = z.object({
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  name: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  subdomain: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  customDomain: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
+  templateId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  published: z.union([ z.boolean(),z.lazy(() => BoolFieldUpdateOperationsInputSchema) ]).optional(),
   createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
   updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
 }).strict();
 
-export const SubscriptionUncheckedUpdateManyWithoutPlanInputSchema: z.ZodType<Prisma.SubscriptionUncheckedUpdateManyWithoutPlanInput> = z.object({
-  id: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  userId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  status: z.union([ z.lazy(() => SubscriptionStatusSchema),z.lazy(() => EnumSubscriptionStatusFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSqueezyId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonSubscriptionItemId: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  lemonCustomerId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonOrderId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonProductId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  lemonVariantId: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
-  renewsAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  endsAt: z.union([ z.coerce.date(),z.lazy(() => NullableDateTimeFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  paymentMethod: z.union([ z.lazy(() => SubscriptionPaymentMethodSchema),z.lazy(() => EnumSubscriptionPaymentMethodFieldUpdateOperationsInputSchema) ]).optional(),
-  cardBrand: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  cardLast4: z.union([ z.string(),z.lazy(() => NullableStringFieldUpdateOperationsInputSchema) ]).optional().nullable(),
-  createdAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+export const SiteContentCreateManySiteInputSchema: z.ZodType<Prisma.SiteContentCreateManySiteInput> = z.object({
+  id: z.string().cuid().optional(),
+  pageSlug: z.string(),
+  content: z.union([ z.lazy(() => JsonNullValueInputSchema),InputJsonValueSchema ]),
+  updatedAt: z.coerce.date().optional()
+}).strict();
+
+export const SiteContentUpdateWithoutSiteInputSchema: z.ZodType<Prisma.SiteContentUpdateWithoutSiteInput> = z.object({
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  pageSlug: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  content: z.union([ z.lazy(() => JsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+}).strict();
+
+export const SiteContentUncheckedUpdateWithoutSiteInputSchema: z.ZodType<Prisma.SiteContentUncheckedUpdateWithoutSiteInput> = z.object({
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  pageSlug: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  content: z.union([ z.lazy(() => JsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
+  updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
+}).strict();
+
+export const SiteContentUncheckedUpdateManyWithoutSiteInputSchema: z.ZodType<Prisma.SiteContentUncheckedUpdateManyWithoutSiteInput> = z.object({
+  id: z.union([ z.string().cuid(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  pageSlug: z.union([ z.string(),z.lazy(() => StringFieldUpdateOperationsInputSchema) ]).optional(),
+  content: z.union([ z.lazy(() => JsonNullValueInputSchema),InputJsonValueSchema ]).optional(),
   updatedAt: z.union([ z.coerce.date(),z.lazy(() => DateTimeFieldUpdateOperationsInputSchema) ]).optional(),
 }).strict();
 
@@ -3511,247 +1985,190 @@ export const UserFindUniqueOrThrowArgsSchema: z.ZodType<Prisma.UserFindUniqueOrT
   where: UserWhereUniqueInputSchema,
 }).strict() ;
 
-export const SubscriptionFindFirstArgsSchema: z.ZodType<Prisma.SubscriptionFindFirstArgs> = z.object({
-  select: SubscriptionSelectSchema.optional(),
-  include: SubscriptionIncludeSchema.optional(),
-  where: SubscriptionWhereInputSchema.optional(),
-  orderBy: z.union([ SubscriptionOrderByWithRelationInputSchema.array(),SubscriptionOrderByWithRelationInputSchema ]).optional(),
-  cursor: SubscriptionWhereUniqueInputSchema.optional(),
+export const SiteFindFirstArgsSchema: z.ZodType<Prisma.SiteFindFirstArgs> = z.object({
+  select: SiteSelectSchema.optional(),
+  include: SiteIncludeSchema.optional(),
+  where: SiteWhereInputSchema.optional(),
+  orderBy: z.union([ SiteOrderByWithRelationInputSchema.array(),SiteOrderByWithRelationInputSchema ]).optional(),
+  cursor: SiteWhereUniqueInputSchema.optional(),
   take: z.number().optional(),
   skip: z.number().optional(),
-  distinct: z.union([ SubscriptionScalarFieldEnumSchema,SubscriptionScalarFieldEnumSchema.array() ]).optional(),
+  distinct: z.union([ SiteScalarFieldEnumSchema,SiteScalarFieldEnumSchema.array() ]).optional(),
 }).strict() ;
 
-export const SubscriptionFindFirstOrThrowArgsSchema: z.ZodType<Prisma.SubscriptionFindFirstOrThrowArgs> = z.object({
-  select: SubscriptionSelectSchema.optional(),
-  include: SubscriptionIncludeSchema.optional(),
-  where: SubscriptionWhereInputSchema.optional(),
-  orderBy: z.union([ SubscriptionOrderByWithRelationInputSchema.array(),SubscriptionOrderByWithRelationInputSchema ]).optional(),
-  cursor: SubscriptionWhereUniqueInputSchema.optional(),
+export const SiteFindFirstOrThrowArgsSchema: z.ZodType<Prisma.SiteFindFirstOrThrowArgs> = z.object({
+  select: SiteSelectSchema.optional(),
+  include: SiteIncludeSchema.optional(),
+  where: SiteWhereInputSchema.optional(),
+  orderBy: z.union([ SiteOrderByWithRelationInputSchema.array(),SiteOrderByWithRelationInputSchema ]).optional(),
+  cursor: SiteWhereUniqueInputSchema.optional(),
   take: z.number().optional(),
   skip: z.number().optional(),
-  distinct: z.union([ SubscriptionScalarFieldEnumSchema,SubscriptionScalarFieldEnumSchema.array() ]).optional(),
+  distinct: z.union([ SiteScalarFieldEnumSchema,SiteScalarFieldEnumSchema.array() ]).optional(),
 }).strict() ;
 
-export const SubscriptionFindManyArgsSchema: z.ZodType<Prisma.SubscriptionFindManyArgs> = z.object({
-  select: SubscriptionSelectSchema.optional(),
-  include: SubscriptionIncludeSchema.optional(),
-  where: SubscriptionWhereInputSchema.optional(),
-  orderBy: z.union([ SubscriptionOrderByWithRelationInputSchema.array(),SubscriptionOrderByWithRelationInputSchema ]).optional(),
-  cursor: SubscriptionWhereUniqueInputSchema.optional(),
+export const SiteFindManyArgsSchema: z.ZodType<Prisma.SiteFindManyArgs> = z.object({
+  select: SiteSelectSchema.optional(),
+  include: SiteIncludeSchema.optional(),
+  where: SiteWhereInputSchema.optional(),
+  orderBy: z.union([ SiteOrderByWithRelationInputSchema.array(),SiteOrderByWithRelationInputSchema ]).optional(),
+  cursor: SiteWhereUniqueInputSchema.optional(),
   take: z.number().optional(),
   skip: z.number().optional(),
-  distinct: z.union([ SubscriptionScalarFieldEnumSchema,SubscriptionScalarFieldEnumSchema.array() ]).optional(),
+  distinct: z.union([ SiteScalarFieldEnumSchema,SiteScalarFieldEnumSchema.array() ]).optional(),
 }).strict() ;
 
-export const SubscriptionAggregateArgsSchema: z.ZodType<Prisma.SubscriptionAggregateArgs> = z.object({
-  where: SubscriptionWhereInputSchema.optional(),
-  orderBy: z.union([ SubscriptionOrderByWithRelationInputSchema.array(),SubscriptionOrderByWithRelationInputSchema ]).optional(),
-  cursor: SubscriptionWhereUniqueInputSchema.optional(),
-  take: z.number().optional(),
-  skip: z.number().optional(),
-}).strict() ;
-
-export const SubscriptionGroupByArgsSchema: z.ZodType<Prisma.SubscriptionGroupByArgs> = z.object({
-  where: SubscriptionWhereInputSchema.optional(),
-  orderBy: z.union([ SubscriptionOrderByWithAggregationInputSchema.array(),SubscriptionOrderByWithAggregationInputSchema ]).optional(),
-  by: SubscriptionScalarFieldEnumSchema.array(),
-  having: SubscriptionScalarWhereWithAggregatesInputSchema.optional(),
+export const SiteAggregateArgsSchema: z.ZodType<Prisma.SiteAggregateArgs> = z.object({
+  where: SiteWhereInputSchema.optional(),
+  orderBy: z.union([ SiteOrderByWithRelationInputSchema.array(),SiteOrderByWithRelationInputSchema ]).optional(),
+  cursor: SiteWhereUniqueInputSchema.optional(),
   take: z.number().optional(),
   skip: z.number().optional(),
 }).strict() ;
 
-export const SubscriptionFindUniqueArgsSchema: z.ZodType<Prisma.SubscriptionFindUniqueArgs> = z.object({
-  select: SubscriptionSelectSchema.optional(),
-  include: SubscriptionIncludeSchema.optional(),
-  where: SubscriptionWhereUniqueInputSchema,
-}).strict() ;
-
-export const SubscriptionFindUniqueOrThrowArgsSchema: z.ZodType<Prisma.SubscriptionFindUniqueOrThrowArgs> = z.object({
-  select: SubscriptionSelectSchema.optional(),
-  include: SubscriptionIncludeSchema.optional(),
-  where: SubscriptionWhereUniqueInputSchema,
-}).strict() ;
-
-export const PlanFindFirstArgsSchema: z.ZodType<Prisma.PlanFindFirstArgs> = z.object({
-  select: PlanSelectSchema.optional(),
-  include: PlanIncludeSchema.optional(),
-  where: PlanWhereInputSchema.optional(),
-  orderBy: z.union([ PlanOrderByWithRelationInputSchema.array(),PlanOrderByWithRelationInputSchema ]).optional(),
-  cursor: PlanWhereUniqueInputSchema.optional(),
-  take: z.number().optional(),
-  skip: z.number().optional(),
-  distinct: z.union([ PlanScalarFieldEnumSchema,PlanScalarFieldEnumSchema.array() ]).optional(),
-}).strict() ;
-
-export const PlanFindFirstOrThrowArgsSchema: z.ZodType<Prisma.PlanFindFirstOrThrowArgs> = z.object({
-  select: PlanSelectSchema.optional(),
-  include: PlanIncludeSchema.optional(),
-  where: PlanWhereInputSchema.optional(),
-  orderBy: z.union([ PlanOrderByWithRelationInputSchema.array(),PlanOrderByWithRelationInputSchema ]).optional(),
-  cursor: PlanWhereUniqueInputSchema.optional(),
-  take: z.number().optional(),
-  skip: z.number().optional(),
-  distinct: z.union([ PlanScalarFieldEnumSchema,PlanScalarFieldEnumSchema.array() ]).optional(),
-}).strict() ;
-
-export const PlanFindManyArgsSchema: z.ZodType<Prisma.PlanFindManyArgs> = z.object({
-  select: PlanSelectSchema.optional(),
-  include: PlanIncludeSchema.optional(),
-  where: PlanWhereInputSchema.optional(),
-  orderBy: z.union([ PlanOrderByWithRelationInputSchema.array(),PlanOrderByWithRelationInputSchema ]).optional(),
-  cursor: PlanWhereUniqueInputSchema.optional(),
-  take: z.number().optional(),
-  skip: z.number().optional(),
-  distinct: z.union([ PlanScalarFieldEnumSchema,PlanScalarFieldEnumSchema.array() ]).optional(),
-}).strict() ;
-
-export const PlanAggregateArgsSchema: z.ZodType<Prisma.PlanAggregateArgs> = z.object({
-  where: PlanWhereInputSchema.optional(),
-  orderBy: z.union([ PlanOrderByWithRelationInputSchema.array(),PlanOrderByWithRelationInputSchema ]).optional(),
-  cursor: PlanWhereUniqueInputSchema.optional(),
+export const SiteGroupByArgsSchema: z.ZodType<Prisma.SiteGroupByArgs> = z.object({
+  where: SiteWhereInputSchema.optional(),
+  orderBy: z.union([ SiteOrderByWithAggregationInputSchema.array(),SiteOrderByWithAggregationInputSchema ]).optional(),
+  by: SiteScalarFieldEnumSchema.array(),
+  having: SiteScalarWhereWithAggregatesInputSchema.optional(),
   take: z.number().optional(),
   skip: z.number().optional(),
 }).strict() ;
 
-export const PlanGroupByArgsSchema: z.ZodType<Prisma.PlanGroupByArgs> = z.object({
-  where: PlanWhereInputSchema.optional(),
-  orderBy: z.union([ PlanOrderByWithAggregationInputSchema.array(),PlanOrderByWithAggregationInputSchema ]).optional(),
-  by: PlanScalarFieldEnumSchema.array(),
-  having: PlanScalarWhereWithAggregatesInputSchema.optional(),
+export const SiteFindUniqueArgsSchema: z.ZodType<Prisma.SiteFindUniqueArgs> = z.object({
+  select: SiteSelectSchema.optional(),
+  include: SiteIncludeSchema.optional(),
+  where: SiteWhereUniqueInputSchema,
+}).strict() ;
+
+export const SiteFindUniqueOrThrowArgsSchema: z.ZodType<Prisma.SiteFindUniqueOrThrowArgs> = z.object({
+  select: SiteSelectSchema.optional(),
+  include: SiteIncludeSchema.optional(),
+  where: SiteWhereUniqueInputSchema,
+}).strict() ;
+
+export const SiteContentFindFirstArgsSchema: z.ZodType<Prisma.SiteContentFindFirstArgs> = z.object({
+  select: SiteContentSelectSchema.optional(),
+  include: SiteContentIncludeSchema.optional(),
+  where: SiteContentWhereInputSchema.optional(),
+  orderBy: z.union([ SiteContentOrderByWithRelationInputSchema.array(),SiteContentOrderByWithRelationInputSchema ]).optional(),
+  cursor: SiteContentWhereUniqueInputSchema.optional(),
+  take: z.number().optional(),
+  skip: z.number().optional(),
+  distinct: z.union([ SiteContentScalarFieldEnumSchema,SiteContentScalarFieldEnumSchema.array() ]).optional(),
+}).strict() ;
+
+export const SiteContentFindFirstOrThrowArgsSchema: z.ZodType<Prisma.SiteContentFindFirstOrThrowArgs> = z.object({
+  select: SiteContentSelectSchema.optional(),
+  include: SiteContentIncludeSchema.optional(),
+  where: SiteContentWhereInputSchema.optional(),
+  orderBy: z.union([ SiteContentOrderByWithRelationInputSchema.array(),SiteContentOrderByWithRelationInputSchema ]).optional(),
+  cursor: SiteContentWhereUniqueInputSchema.optional(),
+  take: z.number().optional(),
+  skip: z.number().optional(),
+  distinct: z.union([ SiteContentScalarFieldEnumSchema,SiteContentScalarFieldEnumSchema.array() ]).optional(),
+}).strict() ;
+
+export const SiteContentFindManyArgsSchema: z.ZodType<Prisma.SiteContentFindManyArgs> = z.object({
+  select: SiteContentSelectSchema.optional(),
+  include: SiteContentIncludeSchema.optional(),
+  where: SiteContentWhereInputSchema.optional(),
+  orderBy: z.union([ SiteContentOrderByWithRelationInputSchema.array(),SiteContentOrderByWithRelationInputSchema ]).optional(),
+  cursor: SiteContentWhereUniqueInputSchema.optional(),
+  take: z.number().optional(),
+  skip: z.number().optional(),
+  distinct: z.union([ SiteContentScalarFieldEnumSchema,SiteContentScalarFieldEnumSchema.array() ]).optional(),
+}).strict() ;
+
+export const SiteContentAggregateArgsSchema: z.ZodType<Prisma.SiteContentAggregateArgs> = z.object({
+  where: SiteContentWhereInputSchema.optional(),
+  orderBy: z.union([ SiteContentOrderByWithRelationInputSchema.array(),SiteContentOrderByWithRelationInputSchema ]).optional(),
+  cursor: SiteContentWhereUniqueInputSchema.optional(),
   take: z.number().optional(),
   skip: z.number().optional(),
 }).strict() ;
 
-export const PlanFindUniqueArgsSchema: z.ZodType<Prisma.PlanFindUniqueArgs> = z.object({
-  select: PlanSelectSchema.optional(),
-  include: PlanIncludeSchema.optional(),
-  where: PlanWhereUniqueInputSchema,
-}).strict() ;
-
-export const PlanFindUniqueOrThrowArgsSchema: z.ZodType<Prisma.PlanFindUniqueOrThrowArgs> = z.object({
-  select: PlanSelectSchema.optional(),
-  include: PlanIncludeSchema.optional(),
-  where: PlanWhereUniqueInputSchema,
-}).strict() ;
-
-export const WebhookEventFindFirstArgsSchema: z.ZodType<Prisma.WebhookEventFindFirstArgs> = z.object({
-  select: WebhookEventSelectSchema.optional(),
-  where: WebhookEventWhereInputSchema.optional(),
-  orderBy: z.union([ WebhookEventOrderByWithRelationInputSchema.array(),WebhookEventOrderByWithRelationInputSchema ]).optional(),
-  cursor: WebhookEventWhereUniqueInputSchema.optional(),
-  take: z.number().optional(),
-  skip: z.number().optional(),
-  distinct: z.union([ WebhookEventScalarFieldEnumSchema,WebhookEventScalarFieldEnumSchema.array() ]).optional(),
-}).strict() ;
-
-export const WebhookEventFindFirstOrThrowArgsSchema: z.ZodType<Prisma.WebhookEventFindFirstOrThrowArgs> = z.object({
-  select: WebhookEventSelectSchema.optional(),
-  where: WebhookEventWhereInputSchema.optional(),
-  orderBy: z.union([ WebhookEventOrderByWithRelationInputSchema.array(),WebhookEventOrderByWithRelationInputSchema ]).optional(),
-  cursor: WebhookEventWhereUniqueInputSchema.optional(),
-  take: z.number().optional(),
-  skip: z.number().optional(),
-  distinct: z.union([ WebhookEventScalarFieldEnumSchema,WebhookEventScalarFieldEnumSchema.array() ]).optional(),
-}).strict() ;
-
-export const WebhookEventFindManyArgsSchema: z.ZodType<Prisma.WebhookEventFindManyArgs> = z.object({
-  select: WebhookEventSelectSchema.optional(),
-  where: WebhookEventWhereInputSchema.optional(),
-  orderBy: z.union([ WebhookEventOrderByWithRelationInputSchema.array(),WebhookEventOrderByWithRelationInputSchema ]).optional(),
-  cursor: WebhookEventWhereUniqueInputSchema.optional(),
-  take: z.number().optional(),
-  skip: z.number().optional(),
-  distinct: z.union([ WebhookEventScalarFieldEnumSchema,WebhookEventScalarFieldEnumSchema.array() ]).optional(),
-}).strict() ;
-
-export const WebhookEventAggregateArgsSchema: z.ZodType<Prisma.WebhookEventAggregateArgs> = z.object({
-  where: WebhookEventWhereInputSchema.optional(),
-  orderBy: z.union([ WebhookEventOrderByWithRelationInputSchema.array(),WebhookEventOrderByWithRelationInputSchema ]).optional(),
-  cursor: WebhookEventWhereUniqueInputSchema.optional(),
+export const SiteContentGroupByArgsSchema: z.ZodType<Prisma.SiteContentGroupByArgs> = z.object({
+  where: SiteContentWhereInputSchema.optional(),
+  orderBy: z.union([ SiteContentOrderByWithAggregationInputSchema.array(),SiteContentOrderByWithAggregationInputSchema ]).optional(),
+  by: SiteContentScalarFieldEnumSchema.array(),
+  having: SiteContentScalarWhereWithAggregatesInputSchema.optional(),
   take: z.number().optional(),
   skip: z.number().optional(),
 }).strict() ;
 
-export const WebhookEventGroupByArgsSchema: z.ZodType<Prisma.WebhookEventGroupByArgs> = z.object({
-  where: WebhookEventWhereInputSchema.optional(),
-  orderBy: z.union([ WebhookEventOrderByWithAggregationInputSchema.array(),WebhookEventOrderByWithAggregationInputSchema ]).optional(),
-  by: WebhookEventScalarFieldEnumSchema.array(),
-  having: WebhookEventScalarWhereWithAggregatesInputSchema.optional(),
+export const SiteContentFindUniqueArgsSchema: z.ZodType<Prisma.SiteContentFindUniqueArgs> = z.object({
+  select: SiteContentSelectSchema.optional(),
+  include: SiteContentIncludeSchema.optional(),
+  where: SiteContentWhereUniqueInputSchema,
+}).strict() ;
+
+export const SiteContentFindUniqueOrThrowArgsSchema: z.ZodType<Prisma.SiteContentFindUniqueOrThrowArgs> = z.object({
+  select: SiteContentSelectSchema.optional(),
+  include: SiteContentIncludeSchema.optional(),
+  where: SiteContentWhereUniqueInputSchema,
+}).strict() ;
+
+export const GlobalSettingFindFirstArgsSchema: z.ZodType<Prisma.GlobalSettingFindFirstArgs> = z.object({
+  select: GlobalSettingSelectSchema.optional(),
+  include: GlobalSettingIncludeSchema.optional(),
+  where: GlobalSettingWhereInputSchema.optional(),
+  orderBy: z.union([ GlobalSettingOrderByWithRelationInputSchema.array(),GlobalSettingOrderByWithRelationInputSchema ]).optional(),
+  cursor: GlobalSettingWhereUniqueInputSchema.optional(),
+  take: z.number().optional(),
+  skip: z.number().optional(),
+  distinct: z.union([ GlobalSettingScalarFieldEnumSchema,GlobalSettingScalarFieldEnumSchema.array() ]).optional(),
+}).strict() ;
+
+export const GlobalSettingFindFirstOrThrowArgsSchema: z.ZodType<Prisma.GlobalSettingFindFirstOrThrowArgs> = z.object({
+  select: GlobalSettingSelectSchema.optional(),
+  include: GlobalSettingIncludeSchema.optional(),
+  where: GlobalSettingWhereInputSchema.optional(),
+  orderBy: z.union([ GlobalSettingOrderByWithRelationInputSchema.array(),GlobalSettingOrderByWithRelationInputSchema ]).optional(),
+  cursor: GlobalSettingWhereUniqueInputSchema.optional(),
+  take: z.number().optional(),
+  skip: z.number().optional(),
+  distinct: z.union([ GlobalSettingScalarFieldEnumSchema,GlobalSettingScalarFieldEnumSchema.array() ]).optional(),
+}).strict() ;
+
+export const GlobalSettingFindManyArgsSchema: z.ZodType<Prisma.GlobalSettingFindManyArgs> = z.object({
+  select: GlobalSettingSelectSchema.optional(),
+  include: GlobalSettingIncludeSchema.optional(),
+  where: GlobalSettingWhereInputSchema.optional(),
+  orderBy: z.union([ GlobalSettingOrderByWithRelationInputSchema.array(),GlobalSettingOrderByWithRelationInputSchema ]).optional(),
+  cursor: GlobalSettingWhereUniqueInputSchema.optional(),
+  take: z.number().optional(),
+  skip: z.number().optional(),
+  distinct: z.union([ GlobalSettingScalarFieldEnumSchema,GlobalSettingScalarFieldEnumSchema.array() ]).optional(),
+}).strict() ;
+
+export const GlobalSettingAggregateArgsSchema: z.ZodType<Prisma.GlobalSettingAggregateArgs> = z.object({
+  where: GlobalSettingWhereInputSchema.optional(),
+  orderBy: z.union([ GlobalSettingOrderByWithRelationInputSchema.array(),GlobalSettingOrderByWithRelationInputSchema ]).optional(),
+  cursor: GlobalSettingWhereUniqueInputSchema.optional(),
   take: z.number().optional(),
   skip: z.number().optional(),
 }).strict() ;
 
-export const WebhookEventFindUniqueArgsSchema: z.ZodType<Prisma.WebhookEventFindUniqueArgs> = z.object({
-  select: WebhookEventSelectSchema.optional(),
-  where: WebhookEventWhereUniqueInputSchema,
-}).strict() ;
-
-export const WebhookEventFindUniqueOrThrowArgsSchema: z.ZodType<Prisma.WebhookEventFindUniqueOrThrowArgs> = z.object({
-  select: WebhookEventSelectSchema.optional(),
-  where: WebhookEventWhereUniqueInputSchema,
-}).strict() ;
-
-export const PaymentHistoryFindFirstArgsSchema: z.ZodType<Prisma.PaymentHistoryFindFirstArgs> = z.object({
-  select: PaymentHistorySelectSchema.optional(),
-  include: PaymentHistoryIncludeSchema.optional(),
-  where: PaymentHistoryWhereInputSchema.optional(),
-  orderBy: z.union([ PaymentHistoryOrderByWithRelationInputSchema.array(),PaymentHistoryOrderByWithRelationInputSchema ]).optional(),
-  cursor: PaymentHistoryWhereUniqueInputSchema.optional(),
-  take: z.number().optional(),
-  skip: z.number().optional(),
-  distinct: z.union([ PaymentHistoryScalarFieldEnumSchema,PaymentHistoryScalarFieldEnumSchema.array() ]).optional(),
-}).strict() ;
-
-export const PaymentHistoryFindFirstOrThrowArgsSchema: z.ZodType<Prisma.PaymentHistoryFindFirstOrThrowArgs> = z.object({
-  select: PaymentHistorySelectSchema.optional(),
-  include: PaymentHistoryIncludeSchema.optional(),
-  where: PaymentHistoryWhereInputSchema.optional(),
-  orderBy: z.union([ PaymentHistoryOrderByWithRelationInputSchema.array(),PaymentHistoryOrderByWithRelationInputSchema ]).optional(),
-  cursor: PaymentHistoryWhereUniqueInputSchema.optional(),
-  take: z.number().optional(),
-  skip: z.number().optional(),
-  distinct: z.union([ PaymentHistoryScalarFieldEnumSchema,PaymentHistoryScalarFieldEnumSchema.array() ]).optional(),
-}).strict() ;
-
-export const PaymentHistoryFindManyArgsSchema: z.ZodType<Prisma.PaymentHistoryFindManyArgs> = z.object({
-  select: PaymentHistorySelectSchema.optional(),
-  include: PaymentHistoryIncludeSchema.optional(),
-  where: PaymentHistoryWhereInputSchema.optional(),
-  orderBy: z.union([ PaymentHistoryOrderByWithRelationInputSchema.array(),PaymentHistoryOrderByWithRelationInputSchema ]).optional(),
-  cursor: PaymentHistoryWhereUniqueInputSchema.optional(),
-  take: z.number().optional(),
-  skip: z.number().optional(),
-  distinct: z.union([ PaymentHistoryScalarFieldEnumSchema,PaymentHistoryScalarFieldEnumSchema.array() ]).optional(),
-}).strict() ;
-
-export const PaymentHistoryAggregateArgsSchema: z.ZodType<Prisma.PaymentHistoryAggregateArgs> = z.object({
-  where: PaymentHistoryWhereInputSchema.optional(),
-  orderBy: z.union([ PaymentHistoryOrderByWithRelationInputSchema.array(),PaymentHistoryOrderByWithRelationInputSchema ]).optional(),
-  cursor: PaymentHistoryWhereUniqueInputSchema.optional(),
+export const GlobalSettingGroupByArgsSchema: z.ZodType<Prisma.GlobalSettingGroupByArgs> = z.object({
+  where: GlobalSettingWhereInputSchema.optional(),
+  orderBy: z.union([ GlobalSettingOrderByWithAggregationInputSchema.array(),GlobalSettingOrderByWithAggregationInputSchema ]).optional(),
+  by: GlobalSettingScalarFieldEnumSchema.array(),
+  having: GlobalSettingScalarWhereWithAggregatesInputSchema.optional(),
   take: z.number().optional(),
   skip: z.number().optional(),
 }).strict() ;
 
-export const PaymentHistoryGroupByArgsSchema: z.ZodType<Prisma.PaymentHistoryGroupByArgs> = z.object({
-  where: PaymentHistoryWhereInputSchema.optional(),
-  orderBy: z.union([ PaymentHistoryOrderByWithAggregationInputSchema.array(),PaymentHistoryOrderByWithAggregationInputSchema ]).optional(),
-  by: PaymentHistoryScalarFieldEnumSchema.array(),
-  having: PaymentHistoryScalarWhereWithAggregatesInputSchema.optional(),
-  take: z.number().optional(),
-  skip: z.number().optional(),
+export const GlobalSettingFindUniqueArgsSchema: z.ZodType<Prisma.GlobalSettingFindUniqueArgs> = z.object({
+  select: GlobalSettingSelectSchema.optional(),
+  include: GlobalSettingIncludeSchema.optional(),
+  where: GlobalSettingWhereUniqueInputSchema,
 }).strict() ;
 
-export const PaymentHistoryFindUniqueArgsSchema: z.ZodType<Prisma.PaymentHistoryFindUniqueArgs> = z.object({
-  select: PaymentHistorySelectSchema.optional(),
-  include: PaymentHistoryIncludeSchema.optional(),
-  where: PaymentHistoryWhereUniqueInputSchema,
-}).strict() ;
-
-export const PaymentHistoryFindUniqueOrThrowArgsSchema: z.ZodType<Prisma.PaymentHistoryFindUniqueOrThrowArgs> = z.object({
-  select: PaymentHistorySelectSchema.optional(),
-  include: PaymentHistoryIncludeSchema.optional(),
-  where: PaymentHistoryWhereUniqueInputSchema,
+export const GlobalSettingFindUniqueOrThrowArgsSchema: z.ZodType<Prisma.GlobalSettingFindUniqueOrThrowArgs> = z.object({
+  select: GlobalSettingSelectSchema.optional(),
+  include: GlobalSettingIncludeSchema.optional(),
+  where: GlobalSettingWhereUniqueInputSchema,
 }).strict() ;
 
 export const UserCreateArgsSchema: z.ZodType<Prisma.UserCreateArgs> = z.object({
@@ -3808,214 +2225,164 @@ export const UserDeleteManyArgsSchema: z.ZodType<Prisma.UserDeleteManyArgs> = z.
   limit: z.number().optional(),
 }).strict() ;
 
-export const SubscriptionCreateArgsSchema: z.ZodType<Prisma.SubscriptionCreateArgs> = z.object({
-  select: SubscriptionSelectSchema.optional(),
-  include: SubscriptionIncludeSchema.optional(),
-  data: z.union([ SubscriptionCreateInputSchema,SubscriptionUncheckedCreateInputSchema ]),
+export const SiteCreateArgsSchema: z.ZodType<Prisma.SiteCreateArgs> = z.object({
+  select: SiteSelectSchema.optional(),
+  include: SiteIncludeSchema.optional(),
+  data: z.union([ SiteCreateInputSchema,SiteUncheckedCreateInputSchema ]),
 }).strict() ;
 
-export const SubscriptionUpsertArgsSchema: z.ZodType<Prisma.SubscriptionUpsertArgs> = z.object({
-  select: SubscriptionSelectSchema.optional(),
-  include: SubscriptionIncludeSchema.optional(),
-  where: SubscriptionWhereUniqueInputSchema,
-  create: z.union([ SubscriptionCreateInputSchema,SubscriptionUncheckedCreateInputSchema ]),
-  update: z.union([ SubscriptionUpdateInputSchema,SubscriptionUncheckedUpdateInputSchema ]),
+export const SiteUpsertArgsSchema: z.ZodType<Prisma.SiteUpsertArgs> = z.object({
+  select: SiteSelectSchema.optional(),
+  include: SiteIncludeSchema.optional(),
+  where: SiteWhereUniqueInputSchema,
+  create: z.union([ SiteCreateInputSchema,SiteUncheckedCreateInputSchema ]),
+  update: z.union([ SiteUpdateInputSchema,SiteUncheckedUpdateInputSchema ]),
 }).strict() ;
 
-export const SubscriptionCreateManyArgsSchema: z.ZodType<Prisma.SubscriptionCreateManyArgs> = z.object({
-  data: z.union([ SubscriptionCreateManyInputSchema,SubscriptionCreateManyInputSchema.array() ]),
+export const SiteCreateManyArgsSchema: z.ZodType<Prisma.SiteCreateManyArgs> = z.object({
+  data: z.union([ SiteCreateManyInputSchema,SiteCreateManyInputSchema.array() ]),
   skipDuplicates: z.boolean().optional(),
 }).strict() ;
 
-export const SubscriptionCreateManyAndReturnArgsSchema: z.ZodType<Prisma.SubscriptionCreateManyAndReturnArgs> = z.object({
-  data: z.union([ SubscriptionCreateManyInputSchema,SubscriptionCreateManyInputSchema.array() ]),
+export const SiteCreateManyAndReturnArgsSchema: z.ZodType<Prisma.SiteCreateManyAndReturnArgs> = z.object({
+  data: z.union([ SiteCreateManyInputSchema,SiteCreateManyInputSchema.array() ]),
   skipDuplicates: z.boolean().optional(),
 }).strict() ;
 
-export const SubscriptionDeleteArgsSchema: z.ZodType<Prisma.SubscriptionDeleteArgs> = z.object({
-  select: SubscriptionSelectSchema.optional(),
-  include: SubscriptionIncludeSchema.optional(),
-  where: SubscriptionWhereUniqueInputSchema,
+export const SiteDeleteArgsSchema: z.ZodType<Prisma.SiteDeleteArgs> = z.object({
+  select: SiteSelectSchema.optional(),
+  include: SiteIncludeSchema.optional(),
+  where: SiteWhereUniqueInputSchema,
 }).strict() ;
 
-export const SubscriptionUpdateArgsSchema: z.ZodType<Prisma.SubscriptionUpdateArgs> = z.object({
-  select: SubscriptionSelectSchema.optional(),
-  include: SubscriptionIncludeSchema.optional(),
-  data: z.union([ SubscriptionUpdateInputSchema,SubscriptionUncheckedUpdateInputSchema ]),
-  where: SubscriptionWhereUniqueInputSchema,
+export const SiteUpdateArgsSchema: z.ZodType<Prisma.SiteUpdateArgs> = z.object({
+  select: SiteSelectSchema.optional(),
+  include: SiteIncludeSchema.optional(),
+  data: z.union([ SiteUpdateInputSchema,SiteUncheckedUpdateInputSchema ]),
+  where: SiteWhereUniqueInputSchema,
 }).strict() ;
 
-export const SubscriptionUpdateManyArgsSchema: z.ZodType<Prisma.SubscriptionUpdateManyArgs> = z.object({
-  data: z.union([ SubscriptionUpdateManyMutationInputSchema,SubscriptionUncheckedUpdateManyInputSchema ]),
-  where: SubscriptionWhereInputSchema.optional(),
+export const SiteUpdateManyArgsSchema: z.ZodType<Prisma.SiteUpdateManyArgs> = z.object({
+  data: z.union([ SiteUpdateManyMutationInputSchema,SiteUncheckedUpdateManyInputSchema ]),
+  where: SiteWhereInputSchema.optional(),
   limit: z.number().optional(),
 }).strict() ;
 
-export const SubscriptionUpdateManyAndReturnArgsSchema: z.ZodType<Prisma.SubscriptionUpdateManyAndReturnArgs> = z.object({
-  data: z.union([ SubscriptionUpdateManyMutationInputSchema,SubscriptionUncheckedUpdateManyInputSchema ]),
-  where: SubscriptionWhereInputSchema.optional(),
+export const SiteUpdateManyAndReturnArgsSchema: z.ZodType<Prisma.SiteUpdateManyAndReturnArgs> = z.object({
+  data: z.union([ SiteUpdateManyMutationInputSchema,SiteUncheckedUpdateManyInputSchema ]),
+  where: SiteWhereInputSchema.optional(),
   limit: z.number().optional(),
 }).strict() ;
 
-export const SubscriptionDeleteManyArgsSchema: z.ZodType<Prisma.SubscriptionDeleteManyArgs> = z.object({
-  where: SubscriptionWhereInputSchema.optional(),
+export const SiteDeleteManyArgsSchema: z.ZodType<Prisma.SiteDeleteManyArgs> = z.object({
+  where: SiteWhereInputSchema.optional(),
   limit: z.number().optional(),
 }).strict() ;
 
-export const PlanCreateArgsSchema: z.ZodType<Prisma.PlanCreateArgs> = z.object({
-  select: PlanSelectSchema.optional(),
-  include: PlanIncludeSchema.optional(),
-  data: z.union([ PlanCreateInputSchema,PlanUncheckedCreateInputSchema ]),
+export const SiteContentCreateArgsSchema: z.ZodType<Prisma.SiteContentCreateArgs> = z.object({
+  select: SiteContentSelectSchema.optional(),
+  include: SiteContentIncludeSchema.optional(),
+  data: z.union([ SiteContentCreateInputSchema,SiteContentUncheckedCreateInputSchema ]),
 }).strict() ;
 
-export const PlanUpsertArgsSchema: z.ZodType<Prisma.PlanUpsertArgs> = z.object({
-  select: PlanSelectSchema.optional(),
-  include: PlanIncludeSchema.optional(),
-  where: PlanWhereUniqueInputSchema,
-  create: z.union([ PlanCreateInputSchema,PlanUncheckedCreateInputSchema ]),
-  update: z.union([ PlanUpdateInputSchema,PlanUncheckedUpdateInputSchema ]),
+export const SiteContentUpsertArgsSchema: z.ZodType<Prisma.SiteContentUpsertArgs> = z.object({
+  select: SiteContentSelectSchema.optional(),
+  include: SiteContentIncludeSchema.optional(),
+  where: SiteContentWhereUniqueInputSchema,
+  create: z.union([ SiteContentCreateInputSchema,SiteContentUncheckedCreateInputSchema ]),
+  update: z.union([ SiteContentUpdateInputSchema,SiteContentUncheckedUpdateInputSchema ]),
 }).strict() ;
 
-export const PlanCreateManyArgsSchema: z.ZodType<Prisma.PlanCreateManyArgs> = z.object({
-  data: z.union([ PlanCreateManyInputSchema,PlanCreateManyInputSchema.array() ]),
+export const SiteContentCreateManyArgsSchema: z.ZodType<Prisma.SiteContentCreateManyArgs> = z.object({
+  data: z.union([ SiteContentCreateManyInputSchema,SiteContentCreateManyInputSchema.array() ]),
   skipDuplicates: z.boolean().optional(),
 }).strict() ;
 
-export const PlanCreateManyAndReturnArgsSchema: z.ZodType<Prisma.PlanCreateManyAndReturnArgs> = z.object({
-  data: z.union([ PlanCreateManyInputSchema,PlanCreateManyInputSchema.array() ]),
+export const SiteContentCreateManyAndReturnArgsSchema: z.ZodType<Prisma.SiteContentCreateManyAndReturnArgs> = z.object({
+  data: z.union([ SiteContentCreateManyInputSchema,SiteContentCreateManyInputSchema.array() ]),
   skipDuplicates: z.boolean().optional(),
 }).strict() ;
 
-export const PlanDeleteArgsSchema: z.ZodType<Prisma.PlanDeleteArgs> = z.object({
-  select: PlanSelectSchema.optional(),
-  include: PlanIncludeSchema.optional(),
-  where: PlanWhereUniqueInputSchema,
+export const SiteContentDeleteArgsSchema: z.ZodType<Prisma.SiteContentDeleteArgs> = z.object({
+  select: SiteContentSelectSchema.optional(),
+  include: SiteContentIncludeSchema.optional(),
+  where: SiteContentWhereUniqueInputSchema,
 }).strict() ;
 
-export const PlanUpdateArgsSchema: z.ZodType<Prisma.PlanUpdateArgs> = z.object({
-  select: PlanSelectSchema.optional(),
-  include: PlanIncludeSchema.optional(),
-  data: z.union([ PlanUpdateInputSchema,PlanUncheckedUpdateInputSchema ]),
-  where: PlanWhereUniqueInputSchema,
+export const SiteContentUpdateArgsSchema: z.ZodType<Prisma.SiteContentUpdateArgs> = z.object({
+  select: SiteContentSelectSchema.optional(),
+  include: SiteContentIncludeSchema.optional(),
+  data: z.union([ SiteContentUpdateInputSchema,SiteContentUncheckedUpdateInputSchema ]),
+  where: SiteContentWhereUniqueInputSchema,
 }).strict() ;
 
-export const PlanUpdateManyArgsSchema: z.ZodType<Prisma.PlanUpdateManyArgs> = z.object({
-  data: z.union([ PlanUpdateManyMutationInputSchema,PlanUncheckedUpdateManyInputSchema ]),
-  where: PlanWhereInputSchema.optional(),
+export const SiteContentUpdateManyArgsSchema: z.ZodType<Prisma.SiteContentUpdateManyArgs> = z.object({
+  data: z.union([ SiteContentUpdateManyMutationInputSchema,SiteContentUncheckedUpdateManyInputSchema ]),
+  where: SiteContentWhereInputSchema.optional(),
   limit: z.number().optional(),
 }).strict() ;
 
-export const PlanUpdateManyAndReturnArgsSchema: z.ZodType<Prisma.PlanUpdateManyAndReturnArgs> = z.object({
-  data: z.union([ PlanUpdateManyMutationInputSchema,PlanUncheckedUpdateManyInputSchema ]),
-  where: PlanWhereInputSchema.optional(),
+export const SiteContentUpdateManyAndReturnArgsSchema: z.ZodType<Prisma.SiteContentUpdateManyAndReturnArgs> = z.object({
+  data: z.union([ SiteContentUpdateManyMutationInputSchema,SiteContentUncheckedUpdateManyInputSchema ]),
+  where: SiteContentWhereInputSchema.optional(),
   limit: z.number().optional(),
 }).strict() ;
 
-export const PlanDeleteManyArgsSchema: z.ZodType<Prisma.PlanDeleteManyArgs> = z.object({
-  where: PlanWhereInputSchema.optional(),
+export const SiteContentDeleteManyArgsSchema: z.ZodType<Prisma.SiteContentDeleteManyArgs> = z.object({
+  where: SiteContentWhereInputSchema.optional(),
   limit: z.number().optional(),
 }).strict() ;
 
-export const WebhookEventCreateArgsSchema: z.ZodType<Prisma.WebhookEventCreateArgs> = z.object({
-  select: WebhookEventSelectSchema.optional(),
-  data: z.union([ WebhookEventCreateInputSchema,WebhookEventUncheckedCreateInputSchema ]),
+export const GlobalSettingCreateArgsSchema: z.ZodType<Prisma.GlobalSettingCreateArgs> = z.object({
+  select: GlobalSettingSelectSchema.optional(),
+  include: GlobalSettingIncludeSchema.optional(),
+  data: z.union([ GlobalSettingCreateInputSchema,GlobalSettingUncheckedCreateInputSchema ]),
 }).strict() ;
 
-export const WebhookEventUpsertArgsSchema: z.ZodType<Prisma.WebhookEventUpsertArgs> = z.object({
-  select: WebhookEventSelectSchema.optional(),
-  where: WebhookEventWhereUniqueInputSchema,
-  create: z.union([ WebhookEventCreateInputSchema,WebhookEventUncheckedCreateInputSchema ]),
-  update: z.union([ WebhookEventUpdateInputSchema,WebhookEventUncheckedUpdateInputSchema ]),
+export const GlobalSettingUpsertArgsSchema: z.ZodType<Prisma.GlobalSettingUpsertArgs> = z.object({
+  select: GlobalSettingSelectSchema.optional(),
+  include: GlobalSettingIncludeSchema.optional(),
+  where: GlobalSettingWhereUniqueInputSchema,
+  create: z.union([ GlobalSettingCreateInputSchema,GlobalSettingUncheckedCreateInputSchema ]),
+  update: z.union([ GlobalSettingUpdateInputSchema,GlobalSettingUncheckedUpdateInputSchema ]),
 }).strict() ;
 
-export const WebhookEventCreateManyArgsSchema: z.ZodType<Prisma.WebhookEventCreateManyArgs> = z.object({
-  data: z.union([ WebhookEventCreateManyInputSchema,WebhookEventCreateManyInputSchema.array() ]),
+export const GlobalSettingCreateManyArgsSchema: z.ZodType<Prisma.GlobalSettingCreateManyArgs> = z.object({
+  data: z.union([ GlobalSettingCreateManyInputSchema,GlobalSettingCreateManyInputSchema.array() ]),
   skipDuplicates: z.boolean().optional(),
 }).strict() ;
 
-export const WebhookEventCreateManyAndReturnArgsSchema: z.ZodType<Prisma.WebhookEventCreateManyAndReturnArgs> = z.object({
-  data: z.union([ WebhookEventCreateManyInputSchema,WebhookEventCreateManyInputSchema.array() ]),
+export const GlobalSettingCreateManyAndReturnArgsSchema: z.ZodType<Prisma.GlobalSettingCreateManyAndReturnArgs> = z.object({
+  data: z.union([ GlobalSettingCreateManyInputSchema,GlobalSettingCreateManyInputSchema.array() ]),
   skipDuplicates: z.boolean().optional(),
 }).strict() ;
 
-export const WebhookEventDeleteArgsSchema: z.ZodType<Prisma.WebhookEventDeleteArgs> = z.object({
-  select: WebhookEventSelectSchema.optional(),
-  where: WebhookEventWhereUniqueInputSchema,
+export const GlobalSettingDeleteArgsSchema: z.ZodType<Prisma.GlobalSettingDeleteArgs> = z.object({
+  select: GlobalSettingSelectSchema.optional(),
+  include: GlobalSettingIncludeSchema.optional(),
+  where: GlobalSettingWhereUniqueInputSchema,
 }).strict() ;
 
-export const WebhookEventUpdateArgsSchema: z.ZodType<Prisma.WebhookEventUpdateArgs> = z.object({
-  select: WebhookEventSelectSchema.optional(),
-  data: z.union([ WebhookEventUpdateInputSchema,WebhookEventUncheckedUpdateInputSchema ]),
-  where: WebhookEventWhereUniqueInputSchema,
+export const GlobalSettingUpdateArgsSchema: z.ZodType<Prisma.GlobalSettingUpdateArgs> = z.object({
+  select: GlobalSettingSelectSchema.optional(),
+  include: GlobalSettingIncludeSchema.optional(),
+  data: z.union([ GlobalSettingUpdateInputSchema,GlobalSettingUncheckedUpdateInputSchema ]),
+  where: GlobalSettingWhereUniqueInputSchema,
 }).strict() ;
 
-export const WebhookEventUpdateManyArgsSchema: z.ZodType<Prisma.WebhookEventUpdateManyArgs> = z.object({
-  data: z.union([ WebhookEventUpdateManyMutationInputSchema,WebhookEventUncheckedUpdateManyInputSchema ]),
-  where: WebhookEventWhereInputSchema.optional(),
+export const GlobalSettingUpdateManyArgsSchema: z.ZodType<Prisma.GlobalSettingUpdateManyArgs> = z.object({
+  data: z.union([ GlobalSettingUpdateManyMutationInputSchema,GlobalSettingUncheckedUpdateManyInputSchema ]),
+  where: GlobalSettingWhereInputSchema.optional(),
   limit: z.number().optional(),
 }).strict() ;
 
-export const WebhookEventUpdateManyAndReturnArgsSchema: z.ZodType<Prisma.WebhookEventUpdateManyAndReturnArgs> = z.object({
-  data: z.union([ WebhookEventUpdateManyMutationInputSchema,WebhookEventUncheckedUpdateManyInputSchema ]),
-  where: WebhookEventWhereInputSchema.optional(),
+export const GlobalSettingUpdateManyAndReturnArgsSchema: z.ZodType<Prisma.GlobalSettingUpdateManyAndReturnArgs> = z.object({
+  data: z.union([ GlobalSettingUpdateManyMutationInputSchema,GlobalSettingUncheckedUpdateManyInputSchema ]),
+  where: GlobalSettingWhereInputSchema.optional(),
   limit: z.number().optional(),
 }).strict() ;
 
-export const WebhookEventDeleteManyArgsSchema: z.ZodType<Prisma.WebhookEventDeleteManyArgs> = z.object({
-  where: WebhookEventWhereInputSchema.optional(),
-  limit: z.number().optional(),
-}).strict() ;
-
-export const PaymentHistoryCreateArgsSchema: z.ZodType<Prisma.PaymentHistoryCreateArgs> = z.object({
-  select: PaymentHistorySelectSchema.optional(),
-  include: PaymentHistoryIncludeSchema.optional(),
-  data: z.union([ PaymentHistoryCreateInputSchema,PaymentHistoryUncheckedCreateInputSchema ]),
-}).strict() ;
-
-export const PaymentHistoryUpsertArgsSchema: z.ZodType<Prisma.PaymentHistoryUpsertArgs> = z.object({
-  select: PaymentHistorySelectSchema.optional(),
-  include: PaymentHistoryIncludeSchema.optional(),
-  where: PaymentHistoryWhereUniqueInputSchema,
-  create: z.union([ PaymentHistoryCreateInputSchema,PaymentHistoryUncheckedCreateInputSchema ]),
-  update: z.union([ PaymentHistoryUpdateInputSchema,PaymentHistoryUncheckedUpdateInputSchema ]),
-}).strict() ;
-
-export const PaymentHistoryCreateManyArgsSchema: z.ZodType<Prisma.PaymentHistoryCreateManyArgs> = z.object({
-  data: z.union([ PaymentHistoryCreateManyInputSchema,PaymentHistoryCreateManyInputSchema.array() ]),
-  skipDuplicates: z.boolean().optional(),
-}).strict() ;
-
-export const PaymentHistoryCreateManyAndReturnArgsSchema: z.ZodType<Prisma.PaymentHistoryCreateManyAndReturnArgs> = z.object({
-  data: z.union([ PaymentHistoryCreateManyInputSchema,PaymentHistoryCreateManyInputSchema.array() ]),
-  skipDuplicates: z.boolean().optional(),
-}).strict() ;
-
-export const PaymentHistoryDeleteArgsSchema: z.ZodType<Prisma.PaymentHistoryDeleteArgs> = z.object({
-  select: PaymentHistorySelectSchema.optional(),
-  include: PaymentHistoryIncludeSchema.optional(),
-  where: PaymentHistoryWhereUniqueInputSchema,
-}).strict() ;
-
-export const PaymentHistoryUpdateArgsSchema: z.ZodType<Prisma.PaymentHistoryUpdateArgs> = z.object({
-  select: PaymentHistorySelectSchema.optional(),
-  include: PaymentHistoryIncludeSchema.optional(),
-  data: z.union([ PaymentHistoryUpdateInputSchema,PaymentHistoryUncheckedUpdateInputSchema ]),
-  where: PaymentHistoryWhereUniqueInputSchema,
-}).strict() ;
-
-export const PaymentHistoryUpdateManyArgsSchema: z.ZodType<Prisma.PaymentHistoryUpdateManyArgs> = z.object({
-  data: z.union([ PaymentHistoryUpdateManyMutationInputSchema,PaymentHistoryUncheckedUpdateManyInputSchema ]),
-  where: PaymentHistoryWhereInputSchema.optional(),
-  limit: z.number().optional(),
-}).strict() ;
-
-export const PaymentHistoryUpdateManyAndReturnArgsSchema: z.ZodType<Prisma.PaymentHistoryUpdateManyAndReturnArgs> = z.object({
-  data: z.union([ PaymentHistoryUpdateManyMutationInputSchema,PaymentHistoryUncheckedUpdateManyInputSchema ]),
-  where: PaymentHistoryWhereInputSchema.optional(),
-  limit: z.number().optional(),
-}).strict() ;
-
-export const PaymentHistoryDeleteManyArgsSchema: z.ZodType<Prisma.PaymentHistoryDeleteManyArgs> = z.object({
-  where: PaymentHistoryWhereInputSchema.optional(),
+export const GlobalSettingDeleteManyArgsSchema: z.ZodType<Prisma.GlobalSettingDeleteManyArgs> = z.object({
+  where: GlobalSettingWhereInputSchema.optional(),
   limit: z.number().optional(),
 }).strict() ;
