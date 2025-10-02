@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { ExcelUploader } from "@/components/excel-uploader";
-import { HotelContentForm } from "@/components/forms/HotelContentForm";
-import { PreviewFrame } from "@/components/preview/PreviewFrame";
+import { HotelContentForm, type HotelContentFormRef } from "@/components/forms/HotelContentForm";
+import { PreviewFrame, type PreviewFrameRef } from "@/components/preview/PreviewFrame";
 import { AuthGuard } from "@/components/clerk/AuthGuard";
 import { OnboardingProvider, useOnboarding } from "@/components/onboarding/OnboardingProvider";
 import { OnboardingOverlay } from "@/components/onboarding/OnboardingOverlay";
@@ -40,8 +40,8 @@ function EditorPageContent() {
   const [currentTemplate, setCurrentTemplate] = useState<"signature" | "modern">("signature");
   const [currentFormData, setCurrentFormData] = useState<HotelContentFormData | null>(null);
   const { startOnboarding, isCompleted } = useOnboarding();
-  const previewFrameRef = useRef<HTMLIFrameElement>(null);
-  const formRef = useRef<any>(null);
+  const previewFrameRef = useRef<PreviewFrameRef>(null);
+  const formRef = useRef<HotelContentFormRef>(null);
 
   const handleUploadSuccess = (data: HotelData) => {
     console.log("Upload successful:", data);
@@ -132,7 +132,7 @@ function EditorPageContent() {
 
   return (
     <AuthGuard>
-      <div className="container mx-auto py-8 px-4 max-w-7xl">
+      <div className="container mx-auto py-8 px-4 max-w-[1920px]">
         {/* 페이지 헤더 */}
         <div className="mb-8">
           <div className="flex items-center justify-between">
@@ -316,9 +316,9 @@ function EditorPageContent() {
 
           <TabsContent value="edit" className="space-y-6">
             {uploadedData ? (
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 h-[calc(100vh-200px)]">
-                {/* 왼쪽: 편집 폼 */}
-                <div className="overflow-auto">
+              <div className="grid grid-cols-1 xl:grid-cols-5 gap-6 h-[calc(100vh-200px)]">
+                {/* 왼쪽: 편집 폼 (2칸) */}
+                <div className="xl:col-span-2 overflow-auto">
                   <HotelContentForm
                     ref={formRef}
                     initialData={uploadedData}
@@ -328,8 +328,8 @@ function EditorPageContent() {
                   />
                 </div>
 
-                {/* 오른쪽: 실시간 프리뷰 */}
-                <div className="hidden xl:block">
+                {/* 오른쪽: 실시간 프리뷰 (3칸 - 더 넓은 영역) */}
+                <div className="hidden xl:block xl:col-span-3">
                   <PreviewFrame
                     ref={previewFrameRef}
                     data={currentFormData || uploadedData}

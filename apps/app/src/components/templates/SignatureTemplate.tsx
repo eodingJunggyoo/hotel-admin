@@ -48,7 +48,10 @@ export function SignatureTemplate({ data }: SignatureTemplateProps) {
           </div>
 
           {/* 텍스트 컨텐츠 */}
-          <div className="font-['Marcellus',_serif] leading-[0] not-italic relative shrink-0 text-[32px] lg:text-[60px] text-nowrap text-white" data-field="main.title">
+          <div
+            className="font-['Marcellus',_serif] leading-[0] not-italic relative shrink-0 text-[32px] lg:text-[60px] text-nowrap text-white"
+            data-field="main.title"
+          >
             <p className="leading-[normal] whitespace-pre">{main.title || "TITLE TEXT"}</p>
           </div>
 
