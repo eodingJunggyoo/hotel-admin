@@ -12,9 +12,12 @@ import {
   type HotelData,
 } from "./excel-validation";
 import { ParseError, ParseResult, ERROR_CODES, type ErrorCode } from "../types/excel-schema";
+import { parseHierarchicalExcel } from "./excel-parser-new";
 
 /**
  * 엑셀 파일을 파싱하여 호텔 데이터로 변환
+ * - 새로운 계층형 구조 (단일 시트)
+ * - 레거시 2-시트 구조 (Main + Rooms)
  */
 export async function parseExcelFile(buffer: Buffer): Promise<ParseResult> {
   const errors: ParseError[] = [];
@@ -24,6 +27,21 @@ export async function parseExcelFile(buffer: Buffer): Promise<ParseResult> {
     // 엑셀 파일 읽기
     const workbook = XLSX.read(buffer, { type: "buffer", cellDates: true });
     console.log("Excel workbook loaded, sheet names:", workbook.SheetNames);
+
+    // 엑셀 형식 감지
+    const isLegacyFormat = workbook.SheetNames.includes("Main") && workbook.SheetNames.includes("Rooms");
+    const isHierarchicalFormat = workbook.SheetNames.length > 0 && !isLegacyFormat;
+
+    console.log(`Detected format: ${isLegacyFormat ? "Legacy (2-sheet)" : "Hierarchical (single-sheet)"}`);
+
+    // 계층형 구조 파싱
+    if (isHierarchicalFormat) {
+      console.log("Using hierarchical parser...");
+      return await parseHierarchicalExcel(buffer);
+    }
+
+    // 레거시 구조 파싱 (기존 로직)
+    console.log("Using legacy parser...");
 
     // 필수 시트 존재 확인
     if (!workbook.SheetNames.includes("Main")) {
@@ -218,7 +236,7 @@ function parseRoomsSheet(sheet: XLSX.WorkSheet, errors: ParseError[]): RoomData[
 }
 
 /**
- * 에러 객체 생성 헬퍼
+ * 에러 객체 생성 헬퍼 (레거시 파서용)
  */
 function createError(
   sheet: string,
@@ -229,9 +247,9 @@ function createError(
   severity: "error" | "warning" = "error"
 ): ParseError {
   return {
-    sheet,
     row,
-    col,
+    column: sheet, // 레거시: 시트명을 column으로 사용
+    field: col,
     code,
     message,
     severity,

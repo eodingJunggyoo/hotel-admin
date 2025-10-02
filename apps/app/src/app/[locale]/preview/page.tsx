@@ -273,7 +273,7 @@ export default function PreviewPage() {
             {/* 우측 영역 */}
             <div className="flex gap-[4px] lg:gap-[8px] items-center">
               {/* 데스크탑 메뉴 (lg 이상에서만 표시) */}
-              <nav className="hidden lg:flex gap-[8px] items-center">
+              <nav className="hidden md:flex gap-[8px] items-center">
                 <div className="flex gap-[10px] h-[48px] items-center justify-center px-[16px] py-[2px]">
                   <span className="font-['Pretendard',_sans-serif] text-[#161b23] text-[16px] font-medium tracking-[-0.2px] leading-[24px] whitespace-nowrap">
                     호텔안내
@@ -336,7 +336,7 @@ export default function PreviewPage() {
               {/* 모바일 햄버거 메뉴 / X 버튼 (lg 미만에서만 표시) */}
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="lg:hidden flex gap-[4px] items-center justify-center w-[40px] h-[40px]"
+                className="md:hidden flex gap-[4px] items-center justify-center w-[40px] h-[40px]"
                 aria-label={isMobileMenuOpen ? "메뉴 닫기" : "메뉴 열기"}
               >
                 {isMobileMenuOpen ? (

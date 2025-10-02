@@ -1,6 +1,187 @@
 /**
  * 엑셀 템플릿 생성 및 샘플 데이터 유틸리티
+ * 새로운 계층형 구조 (Page-Section-항목-내용)
  */
+
+import * as XLSX from "xlsx";
+
+/**
+ * 계층형 엑셀 구조의 헤더
+ */
+export const HIERARCHICAL_HEADERS = ["Page", "Section", "항목", "내용"] as const;
+
+/**
+ * 새로운 계층형 샘플 데이터
+ */
+export const SAMPLE_HIERARCHICAL_DATA = [
+  // 헤더
+  { Page: "헤더", Section: "", 항목: "로고 이미지", 내용: "https://example.com/logo.png" },
+
+  // Section_01: 메인 배너
+  {
+    Page: "메인",
+    Section: "Section_01 (메인 배너)",
+    항목: "메인 배너 이미지",
+    내용: "https://example.com/banner-main.jpg",
+  },
+  { Page: "", Section: "", 항목: "메인 배너 타이틀", 내용: "럭셔리한 휴식을 경험하세요" },
+  { Page: "", Section: "", 항목: "메인 배너 소개글", 내용: "서울 중심에서 누리는 최상의 편안함" },
+
+  // Section_02: 호텔 소개
+  { Page: "", Section: "Section_02 (호텔 소개)", 항목: "호텔 이름", 내용: "그랜드 호텔 서울" },
+  { Page: "", Section: "", 항목: "호텔 소개", 내용: "서울 시내 중심가에 위치한 5성급 럭셔리 호텔입니다." },
+  { Page: "", Section: "", 항목: "호텔 위치", 내용: "서울특별시 중구 명동길 123" },
+  { Page: "", Section: "", 항목: "체크인 시간", 내용: "15:00" },
+  { Page: "", Section: "", 항목: "체크아웃 시간", 내용: "11:00" },
+  { Page: "", Section: "", 항목: "전화번호", 내용: "02-1234-5678" },
+  { Page: "", Section: "", 항목: "이메일", 내용: "info@grandhotel.co.kr" },
+  { Page: "", Section: "", 항목: "대표 이미지", 내용: "https://example.com/hotel-main.jpg" },
+
+  // 갤러리
+  { Page: "", Section: "", 항목: "01_갤러리 이미지", 내용: "https://example.com/gallery1.jpg" },
+  { Page: "", Section: "", 항목: "01_갤러리 타이틀", 내용: "로비" },
+  { Page: "", Section: "", 항목: "01_갤러리 설명", 내용: "넓고 고급스러운 로비 공간" },
+  { Page: "", Section: "", 항목: "02_갤러리 이미지", 내용: "https://example.com/gallery2.jpg" },
+  { Page: "", Section: "", 항목: "02_갤러리 타이틀", 내용: "레스토랑" },
+  { Page: "", Section: "", 항목: "02_갤러리 설명", 내용: "미슐랭 스타 셰프의 정통 요리" },
+  { Page: "", Section: "", 항목: "03_갤러리 이미지", 내용: "https://example.com/gallery3.jpg" },
+  { Page: "", Section: "", 항목: "03_갤러리 타이틀", 내용: "루프탑 바" },
+  { Page: "", Section: "", 항목: "03_갤러리 설명", 내용: "서울 야경을 감상할 수 있는 루프탑" },
+
+  // Section_03: 객실 정보
+  { Page: "", Section: "Section_03 (객실 정보)", 항목: "01_객실 이미지", 내용: "https://example.com/room-deluxe.jpg" },
+  { Page: "", Section: "", 항목: "01_객실 타이틀", 내용: "디럭스 더블룸" },
+  {
+    Page: "",
+    Section: "",
+    항목: "01_객실 설명",
+    내용: "넓고 편안한 디럭스 더블룸으로 도심 전망을 즐기실 수 있습니다.",
+  },
+  { Page: "", Section: "", 항목: "01_객실 가격", 내용: "150000" },
+  { Page: "", Section: "", 항목: "01_수용인원", 내용: "2" },
+  { Page: "", Section: "", 항목: "01_침대타입", 내용: "더블베드" },
+  { Page: "", Section: "", 항목: "01_객실크기", 내용: "30" },
+
+  { Page: "", Section: "", 항목: "02_객실 이미지", 내용: "https://example.com/room-suite.jpg" },
+  { Page: "", Section: "", 항목: "02_객실 타이틀", 내용: "이그제큐티브 스위트" },
+  { Page: "", Section: "", 항목: "02_객실 설명", 내용: "별도의 거실과 침실을 갖춘 최고급 스위트룸입니다." },
+  { Page: "", Section: "", 항목: "02_객실 가격", 내용: "300000" },
+  { Page: "", Section: "", 항목: "02_수용인원", 내용: "4" },
+  { Page: "", Section: "", 항목: "02_침대타입", 내용: "킹베드" },
+  { Page: "", Section: "", 항목: "02_객실크기", 내용: "60" },
+
+  { Page: "", Section: "", 항목: "03_객실 이미지", 내용: "https://example.com/room-standard.jpg" },
+  { Page: "", Section: "", 항목: "03_객실 타이틀", 내용: "스탠다드 트윈룸" },
+  { Page: "", Section: "", 항목: "03_객실 설명", 내용: "깔끔하고 경제적인 스탠다드 룸입니다." },
+  { Page: "", Section: "", 항목: "03_객실 가격", 내용: "100000" },
+  { Page: "", Section: "", 항목: "03_수용인원", 내용: "2" },
+  { Page: "", Section: "", 항목: "03_침대타입", 내용: "트윈베드" },
+  { Page: "", Section: "", 항목: "03_객실크기", 내용: "25" },
+
+  // Section_04: 편의 시설
+  {
+    Page: "",
+    Section: "Section_04 (편의 시설)",
+    항목: "01_시설 이미지",
+    내용: "https://example.com/facility-pool.jpg",
+  },
+  { Page: "", Section: "", 항목: "01_시설 이름", 내용: "실내 수영장" },
+  { Page: "", Section: "", 항목: "01_시설 설명", 내용: "연중 이용 가능한 온수 수영장" },
+
+  { Page: "", Section: "", 항목: "02_시설 이미지", 내용: "https://example.com/facility-gym.jpg" },
+  { Page: "", Section: "", 항목: "02_시설 이름", 내용: "피트니스 센터" },
+  { Page: "", Section: "", 항목: "02_시설 설명", 내용: "최신 운동 기구를 갖춘 24시간 피트니스" },
+];
+
+/**
+ * 빈 템플릿 데이터 (항목만 있고 내용은 비어있음)
+ */
+export const TEMPLATE_HIERARCHICAL_DATA = [
+  // 헤더
+  { Page: "헤더", Section: "", 항목: "로고 이미지", 내용: "" },
+
+  // Section_01: 메인 배너
+  { Page: "메인", Section: "Section_01 (메인 배너)", 항목: "메인 배너 이미지", 내용: "" },
+  { Page: "", Section: "", 항목: "메인 배너 타이틀", 내용: "" },
+  { Page: "", Section: "", 항목: "메인 배너 소개글", 내용: "" },
+
+  // Section_02: 호텔 소개
+  { Page: "", Section: "Section_02 (호텔 소개)", 항목: "호텔 이름", 내용: "" },
+  { Page: "", Section: "", 항목: "호텔 소개", 내용: "" },
+  { Page: "", Section: "", 항목: "호텔 위치", 내용: "" },
+  { Page: "", Section: "", 항목: "체크인 시간", 내용: "" },
+  { Page: "", Section: "", 항목: "체크아웃 시간", 내용: "" },
+  { Page: "", Section: "", 항목: "전화번호", 내용: "" },
+  { Page: "", Section: "", 항목: "이메일", 내용: "" },
+  { Page: "", Section: "", 항목: "대표 이미지", 내용: "" },
+  { Page: "", Section: "", 항목: "01_갤러리 이미지", 내용: "" },
+  { Page: "", Section: "", 항목: "01_갤러리 타이틀", 내용: "" },
+  { Page: "", Section: "", 항목: "01_갤러리 설명", 내용: "" },
+  { Page: "", Section: "", 항목: "02_갤러리 이미지", 내용: "" },
+  { Page: "", Section: "", 항목: "02_갤러리 타이틀", 내용: "" },
+  { Page: "", Section: "", 항목: "02_갤러리 설명", 내용: "" },
+
+  // Section_03: 객실 정보
+  { Page: "", Section: "Section_03 (객실 정보)", 항목: "01_객실 이미지", 내용: "" },
+  { Page: "", Section: "", 항목: "01_객실 타이틀", 내용: "" },
+  { Page: "", Section: "", 항목: "01_객실 설명", 내용: "" },
+  { Page: "", Section: "", 항목: "01_객실 가격", 내용: "" },
+  { Page: "", Section: "", 항목: "01_수용인원", 내용: "" },
+  { Page: "", Section: "", 항목: "01_침대타입", 내용: "" },
+  { Page: "", Section: "", 항목: "01_객실크기", 내용: "" },
+  { Page: "", Section: "", 항목: "02_객실 이미지", 내용: "" },
+  { Page: "", Section: "", 항목: "02_객실 타이틀", 내용: "" },
+  { Page: "", Section: "", 항목: "02_객실 설명", 내용: "" },
+  { Page: "", Section: "", 항목: "02_객실 가격", 내용: "" },
+  { Page: "", Section: "", 항목: "02_수용인원", 내용: "" },
+  { Page: "", Section: "", 항목: "02_침대타입", 내용: "" },
+  { Page: "", Section: "", 항목: "02_객실크기", 내용: "" },
+
+  // Section_04: 편의 시설
+  { Page: "", Section: "Section_04 (편의 시설)", 항목: "01_시설 이미지", 내용: "" },
+  { Page: "", Section: "", 항목: "01_시설 이름", 내용: "" },
+  { Page: "", Section: "", 항목: "01_시설 설명", 내용: "" },
+  { Page: "", Section: "", 항목: "02_시설 이미지", 내용: "" },
+  { Page: "", Section: "", 항목: "02_시설 이름", 내용: "" },
+  { Page: "", Section: "", 항목: "02_시설 설명", 내용: "" },
+];
+
+/**
+ * 계층형 엑셀 파일 생성
+ */
+export function generateHierarchicalExcel(data: typeof SAMPLE_HIERARCHICAL_DATA, fileName = "hotel-template.xlsx") {
+  const worksheet = XLSX.utils.json_to_sheet(data);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "호텔콘텐츠");
+
+  // 컬럼 너비 설정
+  worksheet["!cols"] = [
+    { wch: 10 }, // Page
+    { wch: 25 }, // Section
+    { wch: 20 }, // 항목
+    { wch: 50 }, // 내용
+  ];
+
+  return XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
+}
+
+/**
+ * 샘플 엑셀 파일 생성 (데이터 포함)
+ */
+export function generateSampleExcel() {
+  return generateHierarchicalExcel(SAMPLE_HIERARCHICAL_DATA, "hotel-sample.xlsx");
+}
+
+/**
+ * 템플릿 엑셀 파일 생성 (빈 템플릿)
+ */
+export function generateTemplateExcel() {
+  return generateHierarchicalExcel(TEMPLATE_HIERARCHICAL_DATA, "hotel-template.xlsx");
+}
+
+// ============================================
+// 레거시 데이터 (기존 코드 호환)
+// ============================================
 
 // 샘플 Main 시트 데이터
 export const SAMPLE_MAIN_DATA = {
@@ -52,62 +233,10 @@ export const SAMPLE_ROOMS_DATA = [
   },
 ];
 
-// 에러가 있는 샘플 데이터 (테스트용)
-export const SAMPLE_INVALID_ROOMS_DATA = [
-  {
-    객실ID: "", // 필수값 누락
-    객실명: "디럭스 더블룸",
-    이미지: "invalid-url", // 잘못된 URL
-    어메니티: "에어컨,미니바",
-    가격: "not-a-number", // 잘못된 숫자 형식
-    수용인원: 2,
-    침대타입: "더블베드",
-    객실크기: 30,
-  },
-  {
-    객실ID: "SUITE_001", // 중복 ID
-    객실명: "이그제큐티브 스위트",
-    이미지: "https://example.com/suite1.jpg",
-    어메니티: "",
-    가격: -100, // 음수 가격
-    수용인원: 0, // 잘못된 수용인원
-    침대타입: "킹베드",
-    객실크기: 60,
-  },
-  {
-    객실ID: "SUITE_001", // 중복 ID
-    객실명: "", // 필수값 누락
-    이미지: "https://example.com/standard1.jpg",
-    어메니티: "에어컨",
-    가격: 100000,
-    수용인원: 2,
-    침대타입: "트윈베드",
-    객실크기: 25,
-  },
-];
-
 /**
  * 엑셀 템플릿 헤더 정의
  */
 export const EXCEL_HEADERS = {
   MAIN: ["호텔명", "배너이미지", "하이라이트", "설명", "위치", "체크인시간", "체크아웃시간", "전화번호", "이메일"],
   ROOMS: ["객실ID", "객실명", "이미지", "어메니티", "가격", "수용인원", "침대타입", "객실크기", "설명"],
-} as const;
-
-/**
- * 영어 헤더 매핑 (영어 템플릿 지원)
- */
-export const ENGLISH_HEADERS = {
-  MAIN: [
-    "title",
-    "bannerImages",
-    "highlights",
-    "description",
-    "location",
-    "checkInTime",
-    "checkOutTime",
-    "phoneNumber",
-    "email",
-  ],
-  ROOMS: ["roomId", "name", "images", "amenities", "price", "capacity", "bedType", "roomSize", "description"],
 } as const;
