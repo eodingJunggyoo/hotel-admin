@@ -23,6 +23,13 @@ const timeSchema = z
   .regex(/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/, "시간은 HH:MM 형식이어야 합니다 (예: 15:00)")
   .or(z.string().length(0));
 
+// 시설 폼 스키마
+export const facilityFormSchema = z.object({
+  name: z.string().min(1, "시설명은 필수입니다").max(100, "시설명은 100자를 초과할 수 없습니다"),
+  image: z.string().url("유효한 URL 형식이 아닙니다").optional(),
+  description: z.string().max(500, "시설 설명은 500자를 초과할 수 없습니다").optional(),
+});
+
 // 메인 섹션 폼 스키마
 export const mainFormSchema = z.object({
   title: z.string().min(1, "호텔명은 필수입니다").max(100, "호텔명은 100자를 초과할 수 없습니다"),
@@ -37,6 +44,7 @@ export const mainFormSchema = z.object({
   checkOutTime: timeSchema.optional(),
   phoneNumber: phoneSchema.optional(),
   email: emailSchema.optional(),
+  facilities: z.array(facilityFormSchema).optional().default([]),
 });
 
 // 객실 폼 스키마
@@ -67,6 +75,7 @@ export const hotelContentFormSchema = z.object({
 });
 
 // 타입 추출
+export type FacilityFormData = z.infer<typeof facilityFormSchema>;
 export type MainFormData = z.infer<typeof mainFormSchema>;
 export type RoomFormData = z.infer<typeof roomFormSchema>;
 export type HotelContentFormData = z.infer<typeof hotelContentFormSchema>;
@@ -83,6 +92,7 @@ export function getDefaultMainData(): MainFormData {
     checkOutTime: "",
     phoneNumber: "",
     email: "",
+    facilities: [],
   };
 }
 
@@ -119,6 +129,12 @@ export const FIELD_HELP_TEXT = {
     checkOutTime: "체크아웃 시간을 HH:MM 형식으로 입력하세요 (예: 11:00)",
     phoneNumber: "호텔 대표 전화번호를 입력하세요",
     email: "호텔 대표 이메일 주소를 입력하세요",
+    facilities: "호텔에서 제공하는 시설 및 서비스를 입력하세요",
+  },
+  facilities: {
+    name: "시설 또는 서비스의 이름을 입력하세요 (예: 수영장, 피트니스센터)",
+    image: "시설 이미지 URL을 입력하세요",
+    description: "시설에 대한 상세한 설명을 입력하세요",
   },
   rooms: {
     roomId: "객실을 구분하는 고유 ID를 입력하세요",

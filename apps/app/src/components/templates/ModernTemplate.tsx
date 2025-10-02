@@ -1,11 +1,12 @@
 "use client";
 
-import { type HotelContentFormData } from "@/lib/form-schema";
+import { type HotelContentFormData, type FacilityFormData } from "@/lib/form-schema";
 import { Star, ChevronLeft, ChevronRight } from "lucide-react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Pagination, Navigation } from "swiper/modules";
 import { useState } from "react";
 import type { Swiper as SwiperType } from "swiper";
+import Image from "next/image";
 import "swiper/css";
 import "swiper/css/pagination";
 import "swiper/css/navigation";
@@ -18,6 +19,8 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
   const { main, rooms } = data;
   const [swiperInstance, setSwiperInstance] = useState<SwiperType | null>(null);
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [facilitiesSwiperInstance, setFacilitiesSwiperInstance] = useState<SwiperType | null>(null);
+  const [facilitiesCurrentSlide, setFacilitiesCurrentSlide] = useState(0);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -417,6 +420,150 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
               <p className="text-gray-500">등록된 객실이 없습니다.</p>
             </div>
           )}
+        </div>
+      </section>
+
+      {/* 시설 및 서비스 섹션 */}
+      <section className="bg-white py-[72px] lg:py-[140px]">
+        <div className="max-w-[1920px] mx-auto px-[20px] lg:px-20 xl:px-32 2xl:px-[320px]">
+          {/* 섹션 타이틀 */}
+          <div className="text-center mb-[40px] lg:mb-[80px]">
+            <div className="font-['Marcellus',_serif] text-[#161b23] text-[28px] lg:text-[48px] mb-[12px] lg:mb-[16px]">
+              Facilities &amp; Services
+            </div>
+            <p className="font-['Pretendard',_sans-serif] text-[#7b818e] text-[14px] lg:text-[16px] tracking-[-0.2px] leading-[20px] lg:leading-[24px]">
+              호텔에서 제공하는 다양한 편의시설과 서비스를 경험해보세요
+            </p>
+          </div>
+
+          {/* 시설 Carousel */}
+          <div className="w-full">
+            {(() => {
+              // 기본 플레이스홀더 시설
+              const defaultFacilities: FacilityFormData[] = [
+                {
+                  name: "레스토랑",
+                  image: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800&q=80",
+                  description: "세계 각국의 요리를 선보이는 고급 레스토랑",
+                },
+                {
+                  name: "루프탑 바",
+                  image: "https://images.unsplash.com/photo-1566417713940-fe7c737a9ef2?w=800&q=80",
+                  description: "도심의 야경을 감상하며 즐기는 프리미엄 바",
+                },
+                {
+                  name: "피트니스센터",
+                  image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=800&q=80",
+                  description: "최신 운동 기구가 완비된 24시간 피트니스센터",
+                },
+                {
+                  name: "스파 & 사우나",
+                  image: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=800&q=80",
+                  description: "전문 테라피스트의 케어로 피로를 풀어보세요",
+                },
+              ];
+
+              const facilitiesToShow =
+                main.facilities && main.facilities.length > 0 ? main.facilities : defaultFacilities;
+
+              return (
+                <>
+                  <Swiper
+                    modules={[]}
+                    spaceBetween={20}
+                    slidesPerView={1}
+                    onSwiper={setFacilitiesSwiperInstance}
+                    onSlideChange={(swiper) => setFacilitiesCurrentSlide(swiper.activeIndex)}
+                    breakpoints={{
+                      768: {
+                        slidesPerView: 2,
+                        spaceBetween: 20,
+                      },
+                      1024: {
+                        slidesPerView: 2,
+                        spaceBetween: 40,
+                      },
+                    }}
+                    className="facilities-swiper"
+                  >
+                    {facilitiesToShow.map((facility, index) => (
+                      <SwiperSlide key={index}>
+                        <div
+                          className="relative h-[224px] lg:h-[400px] w-full overflow-hidden shadow-[0px_3.35px_33.5px_0px_rgba(0,22,55,0.08)] lg:shadow-[0px_4px_40px_0px_rgba(0,22,55,0.08)]"
+                          data-field={`main.facilities.${index}`}
+                        >
+                          {/* 시설 이미지 */}
+                          {facility.image ? (
+                            <Image
+                              src={facility.image}
+                              alt={facility.name}
+                              fill
+                              className="object-cover"
+                              sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 50vw"
+                            />
+                          ) : (
+                            <div className="absolute inset-0 bg-gray-200 flex items-center justify-center">
+                              <span className="text-gray-400 text-sm">No Image</span>
+                            </div>
+                          )}
+
+                          {/* 어두운 그라디언트 오버레이 */}
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+
+                          {/* 시설 정보 - 이미지 위 하단 좌측 */}
+                          <div className="absolute bottom-0 left-0 right-0 p-[20px] lg:p-[32px] z-10">
+                            <div className="flex flex-col gap-[8px] lg:gap-[12px]">
+                              <div
+                                className="font-['Pretendard',_sans-serif] text-white text-[20px] lg:text-[28px] font-semibold leading-[28px] lg:leading-[36px] tracking-[-0.2px]"
+                                data-field={`main.facilities.${index}.name`}
+                              >
+                                {facility.name}
+                              </div>
+                              {facility.description && (
+                                <div
+                                  className="font-['Pretendard',_sans-serif] text-white/90 text-[14px] lg:text-[16px] leading-[22px] lg:leading-[24px] tracking-[-0.2px]"
+                                  data-field={`main.facilities.${index}.description`}
+                                >
+                                  {facility.description}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </SwiperSlide>
+                    ))}
+                  </Swiper>
+
+                  {/* 커스텀 네비게이션 */}
+                  <div className="flex justify-center items-center gap-[20px] lg:gap-[28px] mt-[28px] lg:mt-[40px]">
+                    <button
+                      onClick={() => facilitiesSwiperInstance?.slidePrev()}
+                      disabled={facilitiesCurrentSlide === 0}
+                      className="flex items-center justify-center w-[32px] h-[32px] disabled:opacity-30 transition-opacity"
+                      aria-label="이전"
+                    >
+                      <ChevronLeft className="w-[24px] h-[24px] lg:w-[28px] lg:h-[28px] text-[#161b23]" />
+                    </button>
+
+                    <div className="flex font-['Marcellus',_serif] items-center text-[16px] lg:text-[18px] leading-[normal]">
+                      <span className="text-[#161b23]">{facilitiesCurrentSlide + 1}</span>
+                      <span className="text-[#7b818e] mx-1">/</span>
+                      <span className="text-[#7b818e]">{facilitiesToShow.length}</span>
+                    </div>
+
+                    <button
+                      onClick={() => facilitiesSwiperInstance?.slideNext()}
+                      disabled={facilitiesCurrentSlide >= facilitiesToShow.length - 1}
+                      className="flex items-center justify-center w-[32px] h-[32px] disabled:opacity-30 transition-opacity"
+                      aria-label="다음"
+                    >
+                      <ChevronRight className="w-[24px] h-[24px] lg:w-[28px] lg:h-[28px] text-[#161b23]" />
+                    </button>
+                  </div>
+                </>
+              );
+            })()}
+          </div>
         </div>
       </section>
 
