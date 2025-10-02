@@ -158,3 +158,4 @@ pnpm --filter www dev
 3. 루트에 `.env` 작성 (Supabase/Clerk/LemonSqueezy 등)
 4. `pnpm db:generate && pnpm db:migrate:deploy`
 5. `pnpm dev`로 실행 (http://localhost:3000, http://localhost:3001)
+# hotel-admin
