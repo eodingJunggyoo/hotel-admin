@@ -30,7 +30,7 @@
       "columns": {
         "customer": "Customer",
         "email": "Email",
-        "plan": "Plan",
+        "type": "Type",
         "status": "Status",
         "joinedAt": "Joined"
       }
@@ -52,77 +52,5 @@
       "system": "System",
       "current": "Current: {value}"
     }
-  },
-  "SubscriptionPage": {
-    "title": "Subscription",
-    "description": "Manage your plan, payment method and billing history.",
-    "toast": {
-      "cancelSuccess": "Subscription cancelled.",
-      "openPaymentPortalError": "Failed to open payment portal."
-    },
-    "actions": {
-      "cancelConfirm": "Are you sure you want to cancel your subscription?",
-      "changePlan": "Change Plan",
-      "updatePaymentMethod": "Update Payment Method",
-      "cancel": "Cancel Subscription"
-    },
-    "current": {
-      "title": "Current Subscription",
-      "plan": "Plan",
-      "pricePerMonth": "{price}/mo",
-      "noSubscription": "No active subscription.",
-      "status": "Status",
-      "renewsAt": "Renews On",
-      "endsAt": "Ends On",
-      "paymentMethod": "Payment Method",
-      "card": "{brand} •••• {last4}",
-      "choosePlan": "Choose Plan"
-    },
-    "history": {
-      "title": "Billing History",
-      "empty": "No billing history to display.",
-      "columns": {
-        "date": "Date",
-        "amount": "Amount",
-        "status": "Status",
-        "invoice": "Invoice"
-      },
-      "viewInvoice": "View"
-    }
-  },
-  "PlanSelectDialog": {
-    "pricing": "Pricing",
-    "perMonth": "/mo",
-    "processing": "Processing...",
-    "currentPlan": "Current Plan",
-    "upgradePlan": "Upgrade",
-    "downgradePlan": "Downgrade",
-    "tryVooster": "Select",
-    "everythingInFree": "Everything in Free",
-    "everythingInPro": "Everything in Pro",
-    "everythingInMaxX5": "Everything in Max x5",
-    "paymentUrlError": "Unable to open payment page.",
-    "subscriptionProcessError": "An error occurred while processing the subscription.",
-    "updateSuccess": "Subscription updated."
-  },
-  "PlanChangeConfirmDialog": {
-    "upgradeTitle": "Confirm Plan Upgrade",
-    "downgradeTitle": "Confirm Plan Downgrade",
-    "dialogDescription": "Dialog to confirm plan changes.",
-    "currentPlan": "Current Plan",
-    "perMonth": "/mo",
-    "newPlan": "New Plan",
-    "billingPolicyTitle": "Billing Policy",
-    "immediateCharge": "Immediate Charge",
-    "immediateChargeDesc": "Upgrades may be charged immediately with proration.",
-    "proration": "Proration",
-    "prorationDesc": "Charges are prorated for the remaining period.",
-    "nextBillingCycle": "Applies Next Billing Cycle",
-    "nextBillingCycleDesc": "Downgrades take effect from the next billing cycle.",
-    "creditNote": "Credit",
-    "creditNoteDesc": "Downgrades may result in a credit for the difference.",
-    "cancel": "Cancel",
-    "processing": "Processing...",
-    "confirmChange": "Confirm Change"
   }
 }

@@ -33,10 +33,7 @@ export function createContextInner(opts: CreateContextOptions) {
   };
 }
 
-export async function createTRPCContext(
-  req: Request,
-  opts: FetchCreateContextFnOptions
-) {
+export async function createTRPCContext(req: Request, opts: FetchCreateContextFnOptions) {
   const contextInner = createContextInner({
     headers: Object.fromEntries(opts.req.headers.entries()),
     auth: await auth(),
@@ -59,8 +56,7 @@ const t = initTRPC.context<typeof createTRPCContext>().create({
       ...shape,
       data: {
         ...shape.data,
-        zodError:
-          error.cause instanceof ZodError ? error.cause.flatten() : null,
+        zodError: error.cause instanceof ZodError ? error.cause.flatten() : null,
       },
     };
   },
@@ -103,17 +99,45 @@ const isAuthed = t.middleware(async ({ ctx, next }) => {
     });
   }
 
-  const user = await prisma.user.findUnique({
+  let user = await prisma.user.findUnique({
     where: {
       clerkId: ctx.auth.userId,
     },
   });
 
+  // 사용자가 데이터베이스에 없으면 자동으로 생성
   if (!user) {
-    throw new TRPCError({
-      code: "UNAUTHORIZED",
-      message: "User not found",
-    });
+    try {
+      // Clerk에서 사용자 정보 가져오기
+      const { clerkClient } = await import("@clerk/nextjs/server");
+      const client = await clerkClient();
+      const clerkUser = await client.users.getUser(ctx.auth.userId);
+
+      const email = clerkUser.emailAddresses.find((e: any) => e.id === clerkUser.primaryEmailAddressId)?.emailAddress;
+
+      if (!email) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "User email not found in Clerk",
+        });
+      }
+
+      // 데이터베이스에 사용자 생성
+      const { cuid2 } = await import("@myapp/utils");
+      user = await prisma.user.create({
+        data: {
+          id: `usr_${cuid2()}`,
+          clerkId: ctx.auth.userId,
+          email: email,
+        },
+      });
+    } catch (error) {
+      console.error("Failed to create user:", error);
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Failed to create user account",
+      });
+    }
   }
 
   return next({

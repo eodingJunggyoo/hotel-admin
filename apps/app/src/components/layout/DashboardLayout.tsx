@@ -20,14 +20,7 @@ import {
 } from "@myapp/ui/components/sidebar";
 import { Input } from "@myapp/ui/components/input";
 import { Separator } from "@myapp/ui/components/separator";
-import {
-  Home,
-  BarChart3,
-  Users,
-  CreditCard,
-  Settings,
-  HelpCircle,
-} from "lucide-react";
+import { Home, BarChart3, Users, CreditCard, Settings, HelpCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { SignedIn } from "@/components/clerk/SignedIn";
 import { UserButton } from "@/components/clerk/UserButton";
@@ -44,7 +37,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
     { label: tLayout("nav.overview"), icon: Home, href: "/" },
     { label: tLayout("nav.analytics"), icon: BarChart3, href: "#" },
     { label: tLayout("nav.customers"), icon: Users, href: "#" },
-    { label: tLayout("nav.billing"), icon: CreditCard, href: "/subscription" },
+    { label: tLayout("nav.billing"), icon: CreditCard, href: "#" },
     { label: tLayout("nav.settings"), icon: Settings, href: "/settings" },
     { label: tLayout("nav.support"), icon: HelpCircle, href: "#" },
   ];
@@ -98,10 +91,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
           <Separator orientation="vertical" className="mx-1 h-6" />
           <div className="flex gap-2 items-center ml-auto">
             <div className="hidden sm:block">
-              <Input
-                placeholder={tLayout("topbar.searchPlaceholder")}
-                className="w-56"
-              />
+              <Input placeholder={tLayout("topbar.searchPlaceholder")} className="w-56" />
             </div>
             <SignedIn>
               <UserButton afterSignOutUrl="/" />
