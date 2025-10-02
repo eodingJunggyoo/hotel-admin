@@ -31,17 +31,15 @@ export function SignatureTemplate({ data }: SignatureTemplateProps) {
           <div aria-hidden="true" className="absolute inset-0 pointer-events-none">
             {main.bannerImages && main.bannerImages.length > 0 ? (
               <>
-                <img
+                <Image
                   src={main.bannerImages[0]}
                   alt={main.title}
-                  className="absolute max-w-none object-center object-cover size-full"
-                  onError={(e) => {
-                    const target = e.target as HTMLImageElement;
-                    target.src =
-                      "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAwIiBoZWlnaHQ9IjQwMCIgdmlld0JveD0iMCAwIDgwMCA0MDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSI4MDAiIGhlaWdodD0iNDAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0zOTUgMTk1SDQwNVYyMDVIMzk1VjE5NVoiIGZpbGw9IiM5Q0EzQUYiLz4KPC9zdmc+";
-                  }}
+                  fill
+                  className="object-cover"
+                  priority
+                  sizes="100vw"
                 />
-                <div className="absolute bg-[rgba(0,0,0,0.3)] inset-0" />
+                <div className="absolute bg-[rgba(0,0,0,0.3)] inset-0 z-10" />
               </>
             ) : (
               <div className="absolute inset-0 bg-gray-300" />
@@ -126,15 +124,12 @@ export function SignatureTemplate({ data }: SignatureTemplateProps) {
             {/* 큰 이미지 */}
             {main.bannerImages && main.bannerImages.length > 1 && (
               <div className="relative h-[158px] lg:h-[600px] w-full">
-                <img
+                <Image
                   src={main.bannerImages[1] || main.bannerImages[0]}
                   alt={main.title}
-                  className="absolute inset-0 max-w-none object-center object-cover size-full"
-                  onError={(e) => {
-                    const target = e.target as HTMLImageElement;
-                    target.src =
-                      "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAwIiBoZWlnaHQ9IjQwMCIgdmlld0JveD0iMCAwIDgwMCA0MDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSI4MDAiIGhlaWdodD0iNDAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0zOTUgMTk1SDQwNVYyMDVIMzk1VjE5NVoiIGZpbGw9IiM5Q0EzQUYiLz4KPC9zdmc+";
-                  }}
+                  fill
+                  className="object-cover"
+                  sizes="(max-width: 1024px) 100vw, 1280px"
                 />
               </div>
             )}
@@ -171,17 +166,18 @@ export function SignatureTemplate({ data }: SignatureTemplateProps) {
                       <SwiperSlide key={index}>
                         <div className="flex flex-col gap-[16px] lg:gap-[20px] items-start pb-12">
                           <div className="relative h-[224px] lg:h-[268px] w-full shadow-[0px_3.35px_33.5px_0px_rgba(0,22,55,0.08)] lg:shadow-[0px_4px_40px_0px_rgba(0,22,55,0.08)]">
-                            {main.bannerImages && main.bannerImages[index + 2] && (
-                              <img
+                            {main.bannerImages && main.bannerImages[index + 2] ? (
+                              <Image
                                 src={main.bannerImages[index + 2]}
                                 alt={`호텔 특징 ${index + 1}`}
-                                className="absolute inset-0 max-w-none object-center object-cover size-full"
-                                onError={(e) => {
-                                  const target = e.target as HTMLImageElement;
-                                  target.src =
-                                    "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgdmlld0JveD0iMCAwIDQwMCAzMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSI0MDAiIGhlaWdodD0iMzAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0xOTUgMTQ1SDIwNVYxNTVIMTk1VjE0NVoiIGZpbGw9IiM5Q0EzQUYiLz4KPC9zdmc+";
-                                }}
+                                fill
+                                className="object-cover"
+                                sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                               />
+                            ) : (
+                              <div className="absolute inset-0 bg-gray-200 flex items-center justify-center">
+                                <span className="text-gray-400 text-sm">No Image</span>
+                              </div>
                             )}
                           </div>
                           <div className="flex flex-col gap-[6px] lg:gap-[12px] items-start tracking-[-0.2px] w-full">
@@ -230,17 +226,12 @@ export function SignatureTemplate({ data }: SignatureTemplateProps) {
                     <SwiperSlide key={room.roomId || index}>
                       <div className="flex flex-col items-start">
                         <div className="relative h-[224px] w-full overflow-hidden">
-                          {room.images && room.images.length > 0 && (
-                            <img
-                              src={room.images[0]}
-                              alt={room.name}
-                              className="absolute inset-0 max-w-none object-center object-cover size-full"
-                              onError={(e) => {
-                                const target = e.target as HTMLImageElement;
-                                target.src =
-                                  "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgdmlld0JveD0iMCAwIDQwMCAzMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSI0MDAiIGhlaWdodD0iMzAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0xOTUgMTQ1SDIwNVYxNTVIMTk1VjE0NVoiIGZpbGw9IiM5Q0EzQUYiLz4KPC9zdmc+";
-                              }}
-                            />
+                          {room.images && room.images.length > 0 ? (
+                            <Image src={room.images[0]} alt={room.name} fill className="object-cover" sizes="100vw" />
+                          ) : (
+                            <div className="absolute inset-0 bg-gray-200 flex items-center justify-center">
+                              <span className="text-gray-400 text-sm">No Image</span>
+                            </div>
                           )}
                         </div>
                         <div className="bg-white w-full p-[20px] flex flex-col gap-[4px]">
@@ -271,17 +262,18 @@ export function SignatureTemplate({ data }: SignatureTemplateProps) {
                   {rooms[currentSlide] && (
                     <div className="flex flex-col items-start">
                       <div className="relative h-[268px] w-[400px] overflow-hidden">
-                        {rooms[currentSlide].images && rooms[currentSlide].images.length > 0 && (
-                          <img
+                        {rooms[currentSlide].images && rooms[currentSlide].images.length > 0 ? (
+                          <Image
                             src={rooms[currentSlide].images[0]}
                             alt={rooms[currentSlide].name}
-                            className="absolute inset-0 max-w-none object-center object-cover size-full"
-                            onError={(e) => {
-                              const target = e.target as HTMLImageElement;
-                              target.src =
-                                "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgdmlld0JveD0iMCAwIDQwMCAzMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSI0MDAiIGhlaWdodD0iMzAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0xOTUgMTQ1SDIwNVYxNTVIMTk1VjE0NVoiIGZpbGw9IiM5Q0EzQUYiLz4KPC9zdmc+";
-                            }}
+                            fill
+                            className="object-cover"
+                            sizes="400px"
                           />
+                        ) : (
+                          <div className="absolute inset-0 bg-gray-200 flex items-center justify-center">
+                            <span className="text-gray-400 text-sm">No Image</span>
+                          </div>
                         )}
                       </div>
                       <div className="bg-white w-full p-[24px] flex flex-col gap-[8px]">
@@ -305,17 +297,18 @@ export function SignatureTemplate({ data }: SignatureTemplateProps) {
                     {rooms[currentSlide + 1] && (
                       <div className="flex flex-col items-start">
                         <div className="relative h-[268px] w-[400px] overflow-hidden">
-                          {rooms[currentSlide + 1].images && rooms[currentSlide + 1].images.length > 0 && (
-                            <img
+                          {rooms[currentSlide + 1].images && rooms[currentSlide + 1].images.length > 0 ? (
+                            <Image
                               src={rooms[currentSlide + 1].images[0]}
                               alt={rooms[currentSlide + 1].name}
-                              className="absolute inset-0 max-w-none object-center object-cover size-full"
-                              onError={(e) => {
-                                const target = e.target as HTMLImageElement;
-                                target.src =
-                                  "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgdmlld0JveD0iMCAwIDQwMCAzMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSI0MDAiIGhlaWdodD0iMzAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0xOTUgMTQ1SDIwNVYxNTVIMTk1VjE0NVoiIGZpbGw9IiM5Q0EzQUYiLz4KPC9zdmc+";
-                              }}
+                              fill
+                              className="object-cover"
+                              sizes="400px"
                             />
+                          ) : (
+                            <div className="absolute inset-0 bg-gray-200 flex items-center justify-center">
+                              <span className="text-gray-400 text-sm">No Image</span>
+                            </div>
                           )}
                         </div>
                         <div className="bg-white w-full p-[24px] flex flex-col gap-[8px]">
@@ -342,17 +335,18 @@ export function SignatureTemplate({ data }: SignatureTemplateProps) {
                       {rooms[currentSlide + 2] && (
                         <div className="flex flex-col items-start">
                           <div className="relative h-[268px] w-[400px] overflow-hidden">
-                            {rooms[currentSlide + 2].images && rooms[currentSlide + 2].images.length > 0 && (
-                              <img
+                            {rooms[currentSlide + 2].images && rooms[currentSlide + 2].images.length > 0 ? (
+                              <Image
                                 src={rooms[currentSlide + 2].images[0]}
                                 alt={rooms[currentSlide + 2].name}
-                                className="absolute inset-0 max-w-none object-center object-cover size-full"
-                                onError={(e) => {
-                                  const target = e.target as HTMLImageElement;
-                                  target.src =
-                                    "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgdmlld0JveD0iMCAwIDQwMCAzMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSI0MDAiIGhlaWdodD0iMzAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0xOTUgMTQ1SDIwNVYxNTVIMTk1VjE0NVoiIGZpbGw9IiM5Q0EzQUYiLz4KPC9zdmc+";
-                                }}
+                                fill
+                                className="object-cover"
+                                sizes="400px"
                               />
+                            ) : (
+                              <div className="absolute inset-0 bg-gray-200 flex items-center justify-center">
+                                <span className="text-gray-400 text-sm">No Image</span>
+                              </div>
                             )}
                           </div>
                           <div className="bg-white w-full p-[24px] flex flex-col gap-[8px]">
