@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { HotelTemplate } from "@/components/templates/HotelTemplate";
 import { type HotelContentFormData } from "@/lib/form-schema";
+import { X } from "lucide-react";
 
 interface PreviewMessage {
   type: "CONTENT_UPDATE" | "TEMPLATE_CHANGE" | "HIGHLIGHT";
@@ -19,6 +20,7 @@ export default function PreviewPage() {
   const [currentTemplate, setCurrentTemplate] = useState<string>(template);
   const [isLoading, setIsLoading] = useState(true);
   const [highlightedField, setHighlightedField] = useState<string | null>(null);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // 하이라이트 처리 함수
   const handleHighlight = useCallback((fieldKey: string) => {
@@ -133,6 +135,19 @@ export default function PreviewPage() {
     };
   }, [handleMessage, handleElementClick, hotelId]);
 
+  // 모바일 메뉴 열릴 때 body 스크롤 방지
+  useEffect(() => {
+    if (isMobileMenuOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isMobileMenuOpen]);
+
   // 로딩 상태
   if (isLoading || !hotelData) {
     return (
@@ -192,16 +207,135 @@ export default function PreviewPage() {
         {highlightedField && `${highlightedField} 필드가 하이라이트되었습니다.`}
       </div>
 
-      {/* 프리뷰 헤더 (개발 환경에서만 표시) */}
-      {process.env.NODE_ENV === "development" && (
-        <div className="bg-blue-600 text-white px-4 py-2 text-sm flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <span>🔍 프리뷰 모드</span>
-            <span>템플릿: {currentTemplate}</span>
-            <span>호텔 ID: {hotelId || "N/A"}</span>
-            {highlightedField && <span>하이라이트: {highlightedField}</span>}
+      {/* 호텔 헤더 (Figma 디자인 - 반응형) */}
+      <header className="sticky top-0 z-50 bg-white border-b border-gray-200">
+        <div className="max-w-[1920px] mx-auto px-[20px] lg:px-20 xl:px-32 2xl:px-[320px] py-[10px]">
+          <div className="flex items-center justify-between">
+            {/* 로고 */}
+            <div className="font-['Marcellus',_serif] text-[#161b23] text-[16px] lg:text-[28px] whitespace-nowrap">
+              HOTEL LOGO
+            </div>
+
+            {/* 우측 영역 */}
+            <div className="flex gap-[4px] lg:gap-[8px] items-center">
+              {/* 데스크탑 메뉴 (lg 이상에서만 표시) */}
+              <nav className="hidden lg:flex gap-[8px] items-center">
+                <div className="flex gap-[10px] h-[48px] items-center justify-center px-[16px] py-[2px]">
+                  <span className="font-['Pretendard',_sans-serif] text-[#161b23] text-[16px] font-medium tracking-[-0.2px] leading-[24px] whitespace-nowrap">
+                    호텔안내
+                  </span>
+                </div>
+                <div className="flex gap-[10px] h-[48px] items-center justify-center px-[16px] py-[2px]">
+                  <span className="font-['Pretendard',_sans-serif] text-[#161b23] text-[16px] font-medium tracking-[-0.2px] leading-[24px] whitespace-nowrap">
+                    부대시설
+                  </span>
+                </div>
+                <div className="flex gap-[10px] h-[48px] items-center justify-center px-[16px] py-[2px]">
+                  <span className="font-['Pretendard',_sans-serif] text-[#161b23] text-[16px] font-medium tracking-[-0.2px] leading-[24px] whitespace-nowrap">
+                    추가옵션안내
+                  </span>
+                </div>
+                <div className="flex gap-[10px] h-[48px] items-center justify-center px-[16px] py-[2px]">
+                  <span className="font-['Pretendard',_sans-serif] text-[#161b23] text-[16px] font-medium tracking-[-0.2px] leading-[24px] whitespace-nowrap">
+                    FAQ
+                  </span>
+                </div>
+                <div className="flex gap-[10px] h-[48px] items-center justify-center px-[16px] py-[2px]">
+                  <span className="font-['Pretendard',_sans-serif] text-[#161b23] text-[16px] font-medium tracking-[-0.2px] leading-[24px] whitespace-nowrap">
+                    고객센터
+                  </span>
+                </div>
+              </nav>
+
+              {/* 객실예약 버튼 */}
+              <button className="bg-[#161b23] flex gap-[6px] h-[40px] lg:h-[48px] items-center justify-center px-[12px] lg:px-[20px] py-[4px] rounded-[999px] hover:bg-[#2a2f38] transition-colors">
+                <div className="w-[20px] h-[20px]">
+                  <svg className="w-full h-full" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path
+                      d="M17.5 6.66667V5.83333C17.5 4.91286 17.5 4.45262 17.3183 4.09815C17.159 3.78948 16.9105 3.54097 16.6018 3.38169C16.2474 3.2 15.7871 3.2 14.8667 3.2H5.13333C4.21286 3.2 3.75262 3.2 3.39815 3.38169C3.08948 3.54097 2.84097 3.78948 2.68169 4.09815C2.5 4.45262 2.5 4.91286 2.5 5.83333V6.66667M17.5 6.66667H2.5M17.5 6.66667V14.1667C17.5 15.0871 17.5 15.5474 17.3183 15.9018C17.159 16.2105 16.9105 16.459 16.6018 16.6183C16.2474 16.8 15.7871 16.8 14.8667 16.8H5.13333C4.21286 16.8 3.75262 16.8 3.39815 16.6183C3.08948 16.459 2.84097 16.2105 2.68169 15.9018C2.5 15.5474 2.5 15.0871 2.5 14.1667V6.66667"
+                      stroke="white"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M6.66666 10H6.67499"
+                      stroke="white"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M10 10H10.0083"
+                      stroke="white"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </div>
+                <span className="font-['Pretendard',_sans-serif] text-white text-[14px] lg:text-[16px] font-medium tracking-[-0.2px] leading-[20px] lg:leading-[24px] whitespace-nowrap">
+                  객실예약
+                </span>
+              </button>
+
+              {/* 모바일 햄버거 메뉴 / X 버튼 (lg 미만에서만 표시) */}
+              <button
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                className="lg:hidden flex gap-[4px] items-center justify-center w-[40px] h-[40px]"
+                aria-label={isMobileMenuOpen ? "메뉴 닫기" : "메뉴 열기"}
+              >
+                {isMobileMenuOpen ? (
+                  <X className="w-[24px] h-[24px] text-[#161b23]" />
+                ) : (
+                  <div className="w-[24px] h-[24px] flex flex-col justify-center gap-[4px]">
+                    <div className="w-full h-[1.5px] bg-[#161b23] rounded-full" />
+                    <div className="w-full h-[1.5px] bg-[#161b23] rounded-full" />
+                    <div className="w-full h-[1.5px] bg-[#161b23] rounded-full" />
+                  </div>
+                )}
+              </button>
+            </div>
           </div>
-          <div className="text-xs opacity-75">실시간 업데이트 활성화</div>
+        </div>
+      </header>
+
+      {/* 모바일 메뉴 오버레이 (헤더 아래에서 시작) */}
+      {isMobileMenuOpen && (
+        <div className="lg:hidden fixed top-[60px] left-0 right-0 bottom-0 z-40 bg-white overflow-y-auto animate-in fade-in slide-in-from-top-4 duration-300">
+          <div className="flex flex-col gap-[40px] px-[20px] py-[40px]">
+            {/* MENU 타이틀 */}
+            <div className="font-['Marcellus',_serif] text-[#161b23] text-[28px] whitespace-nowrap">MENU</div>
+
+            {/* 메뉴 항목들 */}
+            <nav className="flex flex-col gap-[8px]">
+              <button className="flex items-center h-[52px] text-left hover:bg-gray-50 transition-colors">
+                <span className="font-['Pretendard',_sans-serif] text-[#161b23] text-[18px] font-medium tracking-[-0.2px] leading-[26px]">
+                  호텔안내
+                </span>
+              </button>
+              <button className="flex items-center h-[52px] text-left hover:bg-gray-50 transition-colors">
+                <span className="font-['Pretendard',_sans-serif] text-[#161b23] text-[18px] font-medium tracking-[-0.2px] leading-[26px]">
+                  부대시설
+                </span>
+              </button>
+              <button className="flex items-center h-[52px] text-left hover:bg-gray-50 transition-colors">
+                <span className="font-['Pretendard',_sans-serif] text-[#161b23] text-[18px] font-medium tracking-[-0.2px] leading-[26px]">
+                  추가옵션안내
+                </span>
+              </button>
+              <button className="flex items-center h-[52px] text-left hover:bg-gray-50 transition-colors">
+                <span className="font-['Pretendard',_sans-serif] text-[#161b23] text-[18px] font-medium tracking-[-0.2px] leading-[26px]">
+                  FAQ
+                </span>
+              </button>
+              <button className="flex items-center h-[52px] text-left hover:bg-gray-50 transition-colors">
+                <span className="font-['Pretendard',_sans-serif] text-[#161b23] text-[18px] font-medium tracking-[-0.2px] leading-[26px]">
+                  고객센터
+                </span>
+              </button>
+            </nav>
+          </div>
         </div>
       )}
 
