@@ -6,13 +6,39 @@ import { Button } from "@myapp/ui/components/button";
 import { Card, CardContent } from "@myapp/ui/components/card";
 import { Progress } from "@myapp/ui/components/progress";
 import { Alert, AlertDescription } from "@myapp/ui/components/alert";
-import { Upload, FileSpreadsheet, CheckCircle, XCircle, Loader2 } from "lucide-react";
+import { Badge } from "@myapp/ui/components/badge";
+import { ScrollArea } from "@myapp/ui/components/scroll-area";
+import { Upload, FileSpreadsheet, CheckCircle, XCircle, Loader2, AlertTriangle } from "lucide-react";
 import { cn } from "@myapp/ui/lib/utils";
 
+interface HotelData {
+  main: {
+    title: string;
+    bannerImages: string[];
+    highlights: string[];
+  };
+  rooms: Array<{
+    roomId: string;
+    name: string;
+    images: string[];
+    amenities: string[];
+    price: number;
+  }>;
+}
+
 interface ExcelUploaderProps {
-  onUploadSuccess?: (data: any) => void;
+  onUploadSuccess?: (data: HotelData) => void;
   onUploadError?: (error: string) => void;
   className?: string;
+}
+
+interface ParseError {
+  sheet: string;
+  row: number;
+  col: string;
+  code: string;
+  message: string;
+  severity: "error" | "warning";
 }
 
 interface UploadResponse {
@@ -20,6 +46,8 @@ interface UploadResponse {
   fileName: string;
   fileSize: number;
   message: string;
+  data?: HotelData;
+  errors?: ParseError[];
   error?: string;
 }
 
@@ -52,7 +80,9 @@ export function ExcelUploader({ onUploadSuccess, onUploadError, className }: Exc
     },
     onSuccess: (data) => {
       setUploadProgress(0);
-      onUploadSuccess?.(data);
+      if (data.success && data.data) {
+        onUploadSuccess?.(data.data);
+      }
     },
     onError: (error: Error) => {
       setUploadProgress(0);
@@ -191,18 +221,66 @@ export function ExcelUploader({ onUploadSuccess, onUploadError, className }: Exc
           )}
 
           {/* 성공 메시지 */}
-          {uploadMutation.isSuccess && uploadMutation.data && (
+          {uploadMutation.isSuccess && uploadMutation.data && uploadMutation.data.success && (
             <Alert className="mt-4 border-green-200 bg-green-50">
               <CheckCircle className="h-4 w-4 text-green-600" />
               <AlertDescription className="text-green-800">
-                <strong>{uploadMutation.data.fileName}</strong> 파일이 성공적으로 업로드되었습니다.
-                <br />
-                <span className="text-sm">파일 크기: {(uploadMutation.data.fileSize / 1024 / 1024).toFixed(2)}MB</span>
+                <div className="space-y-2">
+                  <div>
+                    <strong>{uploadMutation.data.fileName}</strong> 파일이 성공적으로 파싱되었습니다.
+                  </div>
+                  <div className="text-sm">파일 크기: {(uploadMutation.data.fileSize / 1024 / 1024).toFixed(2)}MB</div>
+                  {uploadMutation.data.data && (
+                    <div className="text-sm">
+                      호텔: {uploadMutation.data.data.main?.title || "N/A"} | 객실:{" "}
+                      {uploadMutation.data.data.rooms?.length || 0}개
+                    </div>
+                  )}
+                </div>
               </AlertDescription>
             </Alert>
           )}
 
-          {/* 에러 메시지 */}
+          {/* 파싱 실패 메시지 (422 에러) */}
+          {uploadMutation.isSuccess &&
+            uploadMutation.data &&
+            !uploadMutation.data.success &&
+            uploadMutation.data.errors && (
+              <Alert className="mt-4 border-amber-200 bg-amber-50">
+                <AlertTriangle className="h-4 w-4 text-amber-600" />
+                <AlertDescription className="text-amber-800">
+                  <div className="space-y-3">
+                    <div>
+                      <strong>{uploadMutation.data.fileName}</strong> 파일에서 오류가 발견되었습니다.
+                    </div>
+
+                    <ScrollArea className="h-32 w-full rounded border bg-white p-2">
+                      <div className="space-y-1">
+                        {uploadMutation.data.errors.map((error, index) => (
+                          <div key={index} className="flex items-center gap-2 text-xs p-1 rounded bg-amber-50">
+                            <Badge
+                              variant={error.severity === "error" ? "destructive" : "secondary"}
+                              className="text-xs"
+                            >
+                              {error.sheet}
+                            </Badge>
+                            {error.row > 0 && <span className="text-muted-foreground">행 {error.row}</span>}
+                            {error.col && error.col !== "N/A" && (
+                              <span className="text-muted-foreground">{error.col}</span>
+                            )}
+                            <span className="flex-1">{error.message}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </ScrollArea>
+
+                    <div className="text-xs text-muted-foreground">엑셀 파일을 수정한 후 다시 업로드해주세요.</div>
+                  </div>
+                </AlertDescription>
+              </Alert>
+            )}
+
+          {/* 네트워크 에러 메시지 */}
           {uploadMutation.isError && (
             <Alert className="mt-4 border-red-200 bg-red-50">
               <XCircle className="h-4 w-4 text-red-600" />

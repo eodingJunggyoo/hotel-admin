@@ -4,20 +4,9 @@ export { Badge, badgeVariants } from "./components/badge";
 export { Card } from "./card";
 export { PricingCard, type PricingTier } from "./components/pricing-card";
 export { Tab } from "./components/pricing-tab";
-export {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "./components/dialog";
+export { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "./components/dialog";
 export { Input } from "./components/input";
-export {
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-  TooltipProvider,
-} from "./components/tooltip";
+export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "./components/tooltip";
 export { Toaster } from "./components/sonner";
 export { Slider } from "./components/slider";
 export {
@@ -43,6 +32,20 @@ export {
   TableCell,
   TableCaption,
 } from "./components/table";
+export {
+  Form,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormControl,
+  FormDescription,
+  FormMessage,
+  useFormField,
+} from "./components/form";
+export { Label } from "./components/label";
+export { Textarea } from "./components/textarea";
+export { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/tabs";
+export { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./components/accordion";
 
 // 유틸리티 내보내기
 export { cn } from "./lib/utils";

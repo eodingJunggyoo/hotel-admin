@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { parseExcelFile } from "../../../lib/excel-parser";
 
 // Node.js 런타임 사용 (xlsx 파싱을 위해 필요)
 export const runtime = "nodejs";
@@ -42,17 +43,44 @@ export async function POST(request: NextRequest) {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    // TODO: T-005에서 파싱 로직 구현 시 buffer를 파싱 단계로 전달
-    console.log(`Excel file uploaded: ${file.name}, size: ${file.size} bytes`);
+    // 엑셀 파일 파싱 및 유효성 검증
+    console.log(`Parsing Excel file: ${file.name}, size: ${file.size} bytes`);
+    const parseResult = await parseExcelFile(buffer);
 
-    return NextResponse.json({
-      success: true,
-      fileName: file.name,
-      fileSize: file.size,
-      message: "File uploaded successfully",
-    });
+    // 파싱 결과에 따른 응답
+    if (parseResult.success && parseResult.data) {
+      console.log(`Excel file parsed successfully: ${file.name}`);
+      return NextResponse.json({
+        success: true,
+        fileName: file.name,
+        fileSize: file.size,
+        data: parseResult.data,
+        message: "Excel file parsed and validated successfully",
+        errors: parseResult.errors, // 경고가 있을 수 있음
+      });
+    } else {
+      console.warn(`Excel file parsing failed: ${file.name}`, parseResult.errors);
+      return NextResponse.json(
+        {
+          success: false,
+          fileName: file.name,
+          fileSize: file.size,
+          data: null,
+          errors: parseResult.errors,
+          message: "Excel file validation failed",
+        },
+        { status: 422 }
+      ); // Unprocessable Entity
+    }
   } catch (error) {
     console.error("Excel upload error:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Internal server error",
+        message: "An unexpected error occurred while processing the Excel file",
+      },
+      { status: 500 }
+    );
   }
 }
