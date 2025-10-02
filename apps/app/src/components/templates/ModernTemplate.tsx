@@ -567,18 +567,81 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
         </div>
       </section>
 
-      {/* 미니멀 푸터 */}
-      <footer className="bg-black text-white py-16">
+      {/* 푸터 */}
+      <footer className="bg-[#161b23] py-[60px] lg:py-[100px]">
         <div className="max-w-[1920px] mx-auto px-[20px] lg:px-20 xl:px-32 2xl:px-[320px]">
-          <div className="text-center">
-            <h4 className="text-2xl font-thin mb-8 tracking-wider">{main.title}</h4>
-            <div className="flex flex-col sm:flex-row justify-center items-center space-y-4 sm:space-y-0 sm:space-x-12 text-sm font-light">
-              {main.location && <span data-field="main.location">{main.location}</span>}
-              {main.phoneNumber && <span data-field="main.phoneNumber">{main.phoneNumber}</span>}
-              {main.email && <span data-field="main.email">{main.email}</span>}
+          <div className="flex flex-col gap-[40px] lg:gap-[60px] items-center">
+            {/* 호텔 로고 */}
+            <div
+              className="font-['Marcellus',_serif] text-white text-[24px] lg:text-[36px] text-center"
+              data-field="main.title"
+            >
+              {main.title || "HOTEL LOGO"}
             </div>
-            <div className="mt-12 pt-8 border-t border-gray-800 text-xs text-gray-400 font-light">
-              © 2024 {main.title}
+
+            {/* 연락처 정보 */}
+            <div className="flex flex-col gap-[16px] lg:gap-[20px] items-center w-full">
+              {/* 주소 */}
+              {main.location && (
+                <div
+                  className="font-['Pretendard',_sans-serif] text-white/80 text-[14px] lg:text-[16px] text-center tracking-[-0.2px] leading-[20px] lg:leading-[24px]"
+                  data-field="main.location"
+                >
+                  {main.location}
+                </div>
+              )}
+
+              {/* 전화번호 & 이메일 */}
+              <div className="flex flex-col lg:flex-row gap-[8px] lg:gap-[20px] items-center">
+                {main.phoneNumber && (
+                  <div
+                    className="font-['Pretendard',_sans-serif] text-white/80 text-[14px] lg:text-[16px] tracking-[-0.2px] leading-[20px] lg:leading-[24px]"
+                    data-field="main.phoneNumber"
+                  >
+                    Tel. {main.phoneNumber}
+                  </div>
+                )}
+                {main.phoneNumber && main.email && <div className="hidden lg:block text-white/40">|</div>}
+                {main.email && (
+                  <div
+                    className="font-['Pretendard',_sans-serif] text-white/80 text-[14px] lg:text-[16px] tracking-[-0.2px] leading-[20px] lg:leading-[24px]"
+                    data-field="main.email"
+                  >
+                    {main.email}
+                  </div>
+                )}
+              </div>
+
+              {/* 체크인/체크아웃 시간 */}
+              {(main.checkInTime || main.checkOutTime) && (
+                <div className="flex flex-col lg:flex-row gap-[8px] lg:gap-[20px] items-center">
+                  {main.checkInTime && (
+                    <div
+                      className="font-['Pretendard',_sans-serif] text-white/60 text-[13px] lg:text-[14px] tracking-[-0.2px] leading-[18px] lg:leading-[20px]"
+                      data-field="main.checkInTime"
+                    >
+                      Check-in: {main.checkInTime}
+                    </div>
+                  )}
+                  {main.checkInTime && main.checkOutTime && <div className="hidden lg:block text-white/40">|</div>}
+                  {main.checkOutTime && (
+                    <div
+                      className="font-['Pretendard',_sans-serif] text-white/60 text-[13px] lg:text-[14px] tracking-[-0.2px] leading-[18px] lg:leading-[20px]"
+                      data-field="main.checkOutTime"
+                    >
+                      Check-out: {main.checkOutTime}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* 구분선 */}
+            <div className="w-full h-[1px] bg-white/20" />
+
+            {/* 저작권 */}
+            <div className="font-['Pretendard',_sans-serif] text-white/40 text-[12px] lg:text-[14px] text-center tracking-[-0.2px] leading-[18px] lg:leading-[20px]">
+              © 2024 {main.title || "Hotel"}. All rights reserved.
             </div>
           </div>
         </div>
