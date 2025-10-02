@@ -48,9 +48,9 @@ export function OnboardingOverlay() {
       width: rect.width + 16,
       height: rect.height + 16,
       borderRadius: "8px",
-      border: "2px solid #3b82f6",
-      backgroundColor: "rgba(59, 130, 246, 0.1)",
-      boxShadow: "0 0 0 9999px rgba(0, 0, 0, 0.5)",
+      border: "3px solid #3b82f6",
+      backgroundColor: "transparent",
+      boxShadow: "0 4px 20px rgba(59, 130, 246, 0.5)",
       zIndex: 9998,
       pointerEvents: "none",
     });
@@ -62,15 +62,21 @@ export function OnboardingOverlay() {
 
   return (
     <>
-      {/* 배경 오버레이 */}
-      <div className="fixed inset-0 bg-black bg-opacity-50 z-[9997]" onClick={skipOnboarding} />
+      {/* 배경 오버레이 - 약한 블러 + 옅은 딤으로 모달 대비 강화 */}
+      <div
+        className="fixed inset-0 z-[9997] bg-black/10 dark:bg-black/30 backdrop-blur-[2px] transition-colors"
+        onClick={skipOnboarding}
+      />
+
+      {/* 중앙 비네팅으로 시선 집중 (클릭 비활성) */}
+      <div className="pointer-events-none fixed inset-0 z-[9998] bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.08),transparent_60%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.16),transparent_60%)]" />
 
       {/* 타겟 요소 하이라이트 */}
       {targetElement && <div style={overlayStyle} />}
 
       {/* 온보딩 카드 */}
       <div className="fixed inset-0 flex items-center justify-center z-[9999] pointer-events-none p-4">
-        <Card className="w-full max-w-md pointer-events-auto">
+        <Card className="w-full max-w-md pointer-events-auto rounded-xl border border-border/60 shadow-2xl bg-background/95 supports-[backdrop-filter]:bg-background/80 backdrop-blur-sm">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
