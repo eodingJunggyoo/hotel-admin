@@ -21,21 +21,19 @@ export async function POST(req: Request) {
   }) as WebhookEvent;
 
   if (event.type === "user.created") {
-    const { id: clerkId, username, email_addresses } = event.data;
+    const { id: clerkId, email_addresses } = event.data;
     const firstEmailAddress = email_addresses[0]?.email_address;
 
-    assert(!isEmptyStringOrNil(username), "username is required");
     assert(!isEmptyStringOrNil(firstEmailAddress), "email is required");
 
     if (await prisma.user.findUnique({ where: { clerkId } })) {
       return new Response("User already exists", { status: 200 });
     }
 
-    const user = await prisma.user.create({
+    await prisma.user.create({
       data: {
         id: `usr_${cuid2()}`,
         clerkId,
-        username,
         email: firstEmailAddress,
       },
     });

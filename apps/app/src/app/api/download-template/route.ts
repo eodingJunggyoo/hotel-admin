@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
     console.log(`Generated ${fileName} (${buffer.length} bytes)`);
 
     // 엑셀 파일 응답
-    return new NextResponse(buffer, {
+    return new NextResponse(buffer as unknown as BodyInit, {
       status: 200,
       headers: {
         "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

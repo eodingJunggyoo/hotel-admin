@@ -6,15 +6,11 @@ export default defineConfig({
     environment: "node",
     include: ["src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
     exclude: ["node_modules", "dist", ".git", ".cache"],
+    passWithNoTests: true,
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],
-      exclude: [
-        "node_modules/",
-        "src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}",
-        "dist/",
-        "coverage/",
-      ],
+      exclude: ["node_modules/", "src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}", "dist/", "coverage/"],
     },
   },
 });

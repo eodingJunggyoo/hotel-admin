@@ -11,7 +11,7 @@ import {
   type RoomData,
   type HotelData,
 } from "./excel-validation";
-import { ParseError, ParseResult, ERROR_CODES, type ErrorCode } from "../types/excel-schema";
+import { ParseError, ParseResult, ERROR_CODES, type ErrorCode, convertLegacyToNewFormat } from "../types/excel-schema";
 import { parseHierarchicalExcel } from "./excel-parser-hierarchical";
 
 /**
@@ -104,7 +104,7 @@ export async function parseExcelFile(buffer: Buffer): Promise<ParseResult> {
     }
 
     return {
-      data: errors.length === 0 ? hotelData : null,
+      data: errors.length === 0 && hotelData ? convertLegacyToNewFormat(hotelData) : null,
       errors,
       success: errors.length === 0,
     };

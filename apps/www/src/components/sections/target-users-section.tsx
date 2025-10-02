@@ -17,7 +17,7 @@ interface TabContentData {
   imageSrc: string;
   imageAlt: string;
   personas: string[];
-  buttonLink: string;
+  buttonLink?: string;
 }
 
 interface TabContentProps {
@@ -27,6 +27,8 @@ interface TabContentProps {
 
 const TabContent = ({ content, index = 0 }: TabContentProps) => {
   const handleButtonClick = (e: React.MouseEvent) => {
+    if (!content.buttonLink) return;
+
     if (content.buttonLink === GET_STARTED_LINK) {
       e.preventDefault();
       moveToGetStarted();
@@ -48,12 +50,8 @@ const TabContent = ({ content, index = 0 }: TabContentProps) => {
       className="grid gap-12 place-items-center lg:grid-cols-2 lg:gap-16"
     >
       <div className="flex flex-col gap-6">
-        <h3 className="text-3xl font-medium leading-tight text-gray-950 lg:text-4xl">
-          {content.title}
-        </h3>
-        <p className="text-lg leading-relaxed text-gray-600 whitespace-pre-line lg:text-xl">
-          {content.description}
-        </p>
+        <h3 className="text-3xl font-medium leading-tight text-gray-950 lg:text-4xl">{content.title}</h3>
+        <p className="text-lg leading-relaxed text-gray-600 whitespace-pre-line lg:text-xl">{content.description}</p>
 
         <div className="hidden mt-4 space-y-3 lg:block">
           {content.personas.map((persona, personaIndex) => (
@@ -198,9 +196,7 @@ export const TargetUsersSection = () => {
 
             <div className="p-8 mx-auto mt-12 rounded-2xl bg-gray-50 lg:p-16">
               <AnimatePresence mode="wait">
-                {currentTab && (
-                  <TabContent key={activeTab} content={currentTab.content} />
-                )}
+                {currentTab && <TabContent key={activeTab} content={currentTab.content} />}
               </AnimatePresence>
             </div>
           </Tabs>
