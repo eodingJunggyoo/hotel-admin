@@ -25,3 +25,67 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Swiper 커스텀 스타일 */
+.feature-cards-swiper {
+  padding-bottom: 48px !important;
+}
+
+.feature-cards-swiper .swiper-pagination {
+  bottom: 0 !important;
+}
+
+.feature-cards-swiper .swiper-pagination-bullet {
+  background: #161b23;
+  opacity: 0.3;
+  width: 8px;
+  height: 8px;
+}
+
+.feature-cards-swiper .swiper-pagination-bullet-active {
+  opacity: 1;
+  background: #161b23;
+}
+
+.feature-cards-swiper .swiper-button-next,
+.feature-cards-swiper .swiper-button-prev {
+  color: #161b23;
+  width: 40px;
+  height: 40px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.feature-cards-swiper .swiper-button-next:after,
+.feature-cards-swiper .swiper-button-prev:after {
+  font-size: 18px;
+  font-weight: bold;
+}
+
+@media (min-width: 1024px) {
+  .feature-cards-swiper .swiper-button-next,
+  .feature-cards-swiper .swiper-button-prev {
+    display: none;
+  }
+}
+
+/* 객실 슬라이더 스타일 (모바일) */
+.rooms-swiper-mobile {
+  padding-bottom: 48px !important;
+}
+
+.rooms-swiper-mobile .swiper-pagination {
+  bottom: 0 !important;
+}
+
+.rooms-swiper-mobile .swiper-pagination-bullet {
+  background: #cbd0d7;
+  opacity: 1;
+  width: 8px;
+  height: 8px;
+}
+
+.rooms-swiper-mobile .swiper-pagination-bullet-active {
+  background: #161b23;
+}

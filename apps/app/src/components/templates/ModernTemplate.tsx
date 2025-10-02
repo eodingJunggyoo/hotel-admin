@@ -1,7 +1,14 @@
 "use client";
 
 import { type HotelContentFormData } from "@/lib/form-schema";
-import { Phone, Mail, MapPin, Clock, Star, Wifi, Car, Coffee, Utensils, ChevronRight } from "lucide-react";
+import { Star, ChevronLeft, ChevronRight } from "lucide-react";
+import { Swiper, SwiperSlide } from "swiper/react";
+import { Pagination, Navigation } from "swiper/modules";
+import { useState } from "react";
+import type { Swiper as SwiperType } from "swiper";
+import "swiper/css";
+import "swiper/css/pagination";
+import "swiper/css/navigation";
 
 interface ModernTemplateProps {
   data: HotelContentFormData;
@@ -9,17 +16,8 @@ interface ModernTemplateProps {
 
 export function ModernTemplate({ data }: ModernTemplateProps) {
   const { main, rooms } = data;
-
-  // 어메니티 아이콘 매핑
-  const getAmenityIcon = (amenity: string) => {
-    const lowerAmenity = amenity.toLowerCase();
-    if (lowerAmenity.includes("wifi") || lowerAmenity.includes("와이파이")) return <Wifi className="w-5 h-5" />;
-    if (lowerAmenity.includes("주차") || lowerAmenity.includes("parking")) return <Car className="w-5 h-5" />;
-    if (lowerAmenity.includes("커피") || lowerAmenity.includes("coffee")) return <Coffee className="w-5 h-5" />;
-    if (lowerAmenity.includes("레스토랑") || lowerAmenity.includes("restaurant"))
-      return <Utensils className="w-5 h-5" />;
-    return <Star className="w-5 h-5" />;
-  };
+  const [swiperInstance, setSwiperInstance] = useState<SwiperType | null>(null);
+  const [currentSlide, setCurrentSlide] = useState(0);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -48,7 +46,10 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
           </div>
 
           {/* 텍스트 컨텐츠 */}
-          <div className="font-['Marcellus',_serif] leading-[0] not-italic relative shrink-0 text-[32px] lg:text-[60px] text-nowrap text-white" data-field="main.title">
+          <div
+            className="font-['Marcellus',_serif] leading-[0] not-italic relative shrink-0 text-[32px] lg:text-[60px] text-nowrap text-white"
+            data-field="main.title"
+          >
             <p className="leading-[normal] whitespace-pre">{main.title || "TITLE TEXT"}</p>
           </div>
 
@@ -68,156 +69,351 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
         </div>
       </section>
 
-      {/* 미니멀 소개 섹션 */}
-      <section className="py-24 bg-white">
-        <div className="max-w-4xl mx-auto px-6 text-center">
-          <h3 className="text-4xl font-thin text-gray-900 mb-12 tracking-wide">Experience</h3>
-          {main.description ? (
-            <p
-              className="text-lg text-gray-600 leading-relaxed font-light max-w-2xl mx-auto"
-              data-field="main.description"
-            >
-              {main.description}
-            </p>
-          ) : (
-            <p className="text-lg text-gray-400 italic font-light">호텔의 특별한 경험을 준비하고 있습니다.</p>
+      {/* 호텔 정보 섹션 */}
+      <section className="bg-white px-[20px] lg:px-20 xl:px-32 2xl:px-[320px] py-[72px] lg:py-[140px]">
+        <div className="flex flex-col gap-[28px] lg:gap-[60px] items-start w-full">
+          {/* 타이틀 영역 */}
+          <div className="flex flex-col gap-[16px] lg:gap-[20px] items-center w-full">
+            <div className="flex flex-col gap-[4px] lg:gap-[8px] items-center">
+              {/* 별 아이콘 */}
+              <div className="flex items-center">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <div key={star} className="w-[20px] h-[20px] lg:w-[28px] lg:h-[28px]">
+                    <Star className="w-full h-full fill-[#d4a574] text-[#d4a574]" />
+                  </div>
+                ))}
+              </div>
+
+              {/* 호텔명 */}
+              <div
+                className="font-['Marcellus',_serif] text-[#161b23] text-[28px] lg:text-[48px] whitespace-nowrap"
+                data-field="main.title"
+              >
+                {main.title || "HOTEL NAME"}
+              </div>
+            </div>
+
+            {/* 호텔 설명 */}
+            {main.description && (
+              <div
+                className="flex flex-col font-['Pretendard',_sans-serif] justify-center leading-[26px] lg:leading-[28px] min-w-full text-[#444b55] text-[16px] lg:text-[20px] text-center tracking-[-0.2px] max-w-4xl mx-auto"
+                data-field="main.description"
+                style={{ width: "min-content" }}
+              >
+                {main.description.split("\n").map((line, index) => (
+                  <p key={index} className={index === 0 ? "mb-0" : ""}>
+                    {line}
+                  </p>
+                ))}
+              </div>
+            )}
+
+            {/* 주소 */}
+            {main.location && (
+              <div
+                className="flex flex-col font-['Pretendard',_sans-serif] justify-center text-[#7b818e] text-[14px] lg:text-[16px] text-center tracking-[-0.2px] leading-[20px] lg:leading-[24px]"
+                data-field="main.location"
+              >
+                {main.location}
+              </div>
+            )}
+          </div>
+
+          {/* 큰 이미지 */}
+          {main.bannerImages && main.bannerImages.length > 1 && (
+            <div className="relative h-[158px] lg:h-[600px] w-full">
+              <img
+                src={main.bannerImages[1] || main.bannerImages[0]}
+                alt={main.title}
+                className="absolute inset-0 max-w-none object-center object-cover size-full"
+                onError={(e) => {
+                  const target = e.target as HTMLImageElement;
+                  target.src =
+                    "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAwIiBoZWlnaHQ9IjQwMCIgdmlld0JveD0iMCAwIDgwMCA0MDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSI4MDAiIGhlaWdodD0iNDAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0zOTUgMTk1SDQwNVYyMDVIMzk1VjE5NVoiIGZpbGw9IiM5Q0EzQUYiLz4KPC9zdmc+";
+                }}
+              />
+            </div>
+          )}
+
+          {/* 특징 카드 영역 - Swiper 슬라이더 */}
+          {main.highlights && main.highlights.length > 0 && (
+            <div className="w-full">
+              <Swiper
+                modules={[Pagination, Navigation]}
+                spaceBetween={12}
+                slidesPerView={1}
+                pagination={{ clickable: true }}
+                navigation
+                breakpoints={{
+                  768: {
+                    slidesPerView: 2,
+                    spaceBetween: 20,
+                  },
+                  1024: {
+                    slidesPerView: 3,
+                    spaceBetween: 40,
+                  },
+                }}
+                className="feature-cards-swiper"
+              >
+                {main.highlights.map((highlight, index) => {
+                  const cardDescriptions = [
+                    "아름답게 디자인된 구조물과 따뜻하고 개방적인 공간이 잊을 수 없는 여행의 시작을 알립니다.",
+                    "내부에 코스탈 요소는 편안한 분위기를 자아내며\n즉각적인 평온한 숙박을 준비할 수 있게 도와줍니다.",
+                    "리조트는 현대적인 비치 클럽 분위기를 갖추고 있으며,\n곳곳에 따뜻한 필리핀식 환대를 경험할 수 있게 합니다.",
+                  ];
+
+                  return (
+                    <SwiperSlide key={index}>
+                      <div className="flex flex-col gap-[16px] lg:gap-[20px] items-start pb-12">
+                        <div className="relative h-[224px] lg:h-[268px] w-full shadow-[0px_3.35px_33.5px_0px_rgba(0,22,55,0.08)] lg:shadow-[0px_4px_40px_0px_rgba(0,22,55,0.08)]">
+                          {main.bannerImages && main.bannerImages[index + 2] && (
+                            <img
+                              src={main.bannerImages[index + 2]}
+                              alt={`호텔 특징 ${index + 1}`}
+                              className="absolute inset-0 max-w-none object-center object-cover size-full"
+                              onError={(e) => {
+                                const target = e.target as HTMLImageElement;
+                                target.src =
+                                  "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgdmlld0JveD0iMCAwIDQwMCAzMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSI0MDAiIGhlaWdodD0iMzAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0xOTUgMTQ1SDIwNVYxNTVIMTk1VjE0NVoiIGZpbGw9IiM5Q0EzQUYiLz4KPC9zdmc+";
+                              }}
+                            />
+                          )}
+                        </div>
+                        <div className="flex flex-col gap-[6px] lg:gap-[12px] items-start tracking-[-0.2px] w-full">
+                          <div className="flex flex-col font-['Pretendard',_sans-serif] justify-center text-[#161b23] text-[20px] lg:text-[24px] w-full font-semibold leading-[28px] lg:leading-[32px]">
+                            {highlight}
+                          </div>
+                          <div className="flex flex-col font-['Pretendard',_sans-serif] justify-center text-[#444b55] text-[16px] lg:text-[18px] w-full leading-[24px] lg:leading-[26px]">
+                            {cardDescriptions[index]?.split("\n").map((line, lineIndex) => (
+                              <p key={lineIndex} className={lineIndex === 0 ? "mb-0" : ""}>
+                                {line}
+                              </p>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </SwiperSlide>
+                  );
+                })}
+              </Swiper>
+            </div>
           )}
         </div>
       </section>
 
-      {/* 정보 그리드 */}
-      <section className="py-16 bg-gray-50">
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-            {main.checkInTime && (
-              <div className="text-center">
-                <Clock className="w-8 h-8 text-gray-400 mx-auto mb-4" />
-                <h4 className="text-lg font-light text-gray-900 mb-2">체크인</h4>
-                <p className="text-gray-600 font-light" data-field="main.checkInTime">
-                  {main.checkInTime}
-                </p>
+      {/* 객실 정보 섹션 */}
+      <section className="bg-gray-100 px-[20px] lg:px-20 xl:px-32 2xl:px-[320px] py-[72px] lg:py-[140px]">
+        {rooms && rooms.length > 0 ? (
+          <>
+            {/* 모바일/태블릿: Swiper 슬라이더 */}
+            <div className="lg:hidden">
+              <div className="font-['Marcellus',_serif] text-[#161b23] text-[28px] text-center mb-[28px]">
+                Our Rooms &amp; Suites
               </div>
-            )}
-            {main.checkOutTime && (
-              <div className="text-center">
-                <Clock className="w-8 h-8 text-gray-400 mx-auto mb-4" />
-                <h4 className="text-lg font-light text-gray-900 mb-2">체크아웃</h4>
-                <p className="text-gray-600 font-light" data-field="main.checkOutTime">
-                  {main.checkOutTime}
-                </p>
-              </div>
-            )}
-            {main.location && (
-              <div className="text-center">
-                <MapPin className="w-8 h-8 text-gray-400 mx-auto mb-4" />
-                <h4 className="text-lg font-light text-gray-900 mb-2">위치</h4>
-                <p className="text-gray-600 font-light" data-field="main.location">
-                  {main.location}
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
+              <Swiper
+                modules={[Pagination]}
+                spaceBetween={12}
+                slidesPerView={1}
+                pagination={{ clickable: true }}
+                onSwiper={setSwiperInstance}
+                onSlideChange={(swiper) => setCurrentSlide(swiper.activeIndex)}
+                className="rooms-swiper-mobile"
+              >
+                {rooms.map((room, index) => (
+                  <SwiperSlide key={room.roomId || index}>
+                    <div className="flex flex-col items-start">
+                      <div className="relative h-[224px] w-full overflow-hidden">
+                        {room.images && room.images.length > 0 && (
+                          <img
+                            src={room.images[0]}
+                            alt={room.name}
+                            className="absolute inset-0 max-w-none object-center object-cover size-full"
+                            onError={(e) => {
+                              const target = e.target as HTMLImageElement;
+                              target.src =
+                                "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgdmlld0JveD0iMCAwIDQwMCAzMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSI0MDAiIGhlaWdodD0iMzAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0xOTUgMTQ1SDIwNVYxNTVIMTk1VjE0NVoiIGZpbGw9IiM5Q0EzQUYiLz4KPC9zdmc+";
+                            }}
+                          />
+                        )}
+                      </div>
+                      <div className="bg-white w-full p-[20px] flex flex-col gap-[4px]">
+                        <div className="font-['Marcellus',_serif] text-[#5b626b] text-[16px] tracking-[0.2px]">
+                          {room.bedType || "Junior Suite with Terrace"}
+                        </div>
+                        <div
+                          className="font-['Pretendard',_sans-serif] text-[#161b23] text-[20px] font-semibold tracking-[-0.2px] leading-[28px]"
+                          data-field={`rooms.${index}.name`}
+                        >
+                          {room.name}
+                        </div>
+                      </div>
+                    </div>
+                  </SwiperSlide>
+                ))}
+              </Swiper>
+            </div>
 
-      {/* 모던 객실 섹션 */}
-      <section className="py-24 bg-white">
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="text-center mb-16">
-            <h3 className="text-4xl font-thin text-gray-900 tracking-wide">Rooms</h3>
-            <div className="w-16 h-px bg-gray-300 mx-auto mt-8"></div>
-          </div>
-
-          {rooms && rooms.length > 0 ? (
-            <div className="space-y-16">
-              {rooms.map((room, index) => (
-                <div
-                  key={room.roomId || index}
-                  className={`grid grid-cols-1 lg:grid-cols-2 gap-12 items-center ${
-                    index % 2 === 1 ? "lg:grid-flow-col-dense" : ""
-                  }`}
-                >
-                  {/* 객실 이미지 */}
-                  <div className={`${index % 2 === 1 ? "lg:col-start-2" : ""}`}>
-                    {room.images && room.images.length > 0 && (
-                      <div className="aspect-[4/3] overflow-hidden">
+            {/* 데스크탑: 커스텀 3칼럼 레이아웃 */}
+            <div className="hidden lg:flex gap-[40px] items-center">
+              {/* 왼쪽 칼럼: 타이틀 + 첫 번째 카드 */}
+              <div className="flex flex-col gap-[48px] items-start shrink-0">
+                <div className="flex flex-col font-['Marcellus',_serif] text-[#161b23] text-[48px] leading-[normal] whitespace-pre">
+                  <p className="mb-0">Our Rooms &amp;</p>
+                  <p>Suites</p>
+                </div>
+                {rooms[currentSlide] && (
+                  <div className="flex flex-col items-start">
+                    <div className="relative h-[268px] w-[400px] overflow-hidden">
+                      {rooms[currentSlide].images && rooms[currentSlide].images.length > 0 && (
                         <img
-                          src={room.images[0]}
-                          alt={room.name}
-                          className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
+                          src={rooms[currentSlide].images[0]}
+                          alt={rooms[currentSlide].name}
+                          className="absolute inset-0 max-w-none object-center object-cover size-full"
                           onError={(e) => {
                             const target = e.target as HTMLImageElement;
                             target.src =
-                              "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQ1MCIgdmlld0JveD0iMCAwIDYwMCA0NTAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSI2MDAiIGhlaWdodD0iNDUwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0yOTUgMjIwSDMwNVYyMzBIMjk1VjIyMFoiIGZpbGw9IiM5Q0EzQUYiLz4KPC9zdmc+";
+                              "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgdmlld0JveD0iMCAwIDQwMCAzMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSI0MDAiIGhlaWdodD0iMzAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0xOTUgMTQ1SDIwNVYxNTVIMTk1VjE0NVoiIGZpbGw9IiM5Q0EzQUYiLz4KPC9zdmc+";
                           }}
                         />
-                      </div>
-                    )}
-                  </div>
-
-                  {/* 객실 정보 */}
-                  <div className={`${index % 2 === 1 ? "lg:col-start-1 lg:row-start-1" : ""}`}>
-                    <h4
-                      className="text-3xl font-thin text-gray-900 mb-6 tracking-wide"
-                      data-field={`rooms.${index}.name`}
-                    >
-                      {room.name}
-                    </h4>
-
-                    {/* 객실 세부정보 */}
-                    <div className="space-y-3 mb-8 text-gray-600 font-light">
-                      {room.capacity && <p data-field={`rooms.${index}.capacity`}>수용인원: {room.capacity}명</p>}
-                      {room.bedType && <p data-field={`rooms.${index}.bedType`}>침대 타입: {room.bedType}</p>}
-                      {room.roomSize && <p data-field={`rooms.${index}.roomSize`}>객실 크기: {room.roomSize}㎡</p>}
+                      )}
                     </div>
+                    <div className="bg-white w-full p-[24px] flex flex-col gap-[8px]">
+                      <div className="font-['Marcellus',_serif] text-[#5b626b] text-[20px] tracking-[0.2px] whitespace-nowrap">
+                        {rooms[currentSlide].bedType || "Junior Suite with Terrace"}
+                      </div>
+                      <div
+                        className="font-['Pretendard',_sans-serif] text-[#161b23] text-[24px] font-semibold tracking-[-0.2px] leading-[32px] whitespace-nowrap"
+                        data-field={`rooms.${currentSlide}.name`}
+                      >
+                        {rooms[currentSlide].name}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
 
-                    {/* 어메니티 */}
-                    {room.amenities && room.amenities.length > 0 && (
-                      <div className="mb-8" data-field={`rooms.${index}.amenities`}>
-                        <div className="grid grid-cols-2 gap-4">
-                          {room.amenities.map((amenity, amenityIndex) => (
-                            <div key={amenityIndex} className="flex items-center text-gray-600 font-light">
-                              {getAmenityIcon(amenity)}
-                              <span className="ml-3">{amenity}</span>
-                            </div>
-                          ))}
+              {/* 중앙 칼럼: 두 번째 카드 (중앙 정렬) */}
+              <div className="flex flex-row items-center self-stretch">
+                <div className="flex flex-col gap-[28px] h-full items-start justify-center shrink-0">
+                  {rooms[currentSlide + 1] && (
+                    <div className="flex flex-col items-start">
+                      <div className="relative h-[268px] w-[400px] overflow-hidden">
+                        {rooms[currentSlide + 1].images && rooms[currentSlide + 1].images.length > 0 && (
+                          <img
+                            src={rooms[currentSlide + 1].images[0]}
+                            alt={rooms[currentSlide + 1].name}
+                            className="absolute inset-0 max-w-none object-center object-cover size-full"
+                            onError={(e) => {
+                              const target = e.target as HTMLImageElement;
+                              target.src =
+                                "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgdmlld0JveD0iMCAwIDQwMCAzMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSI0MDAiIGhlaWdodD0iMzAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0xOTUgMTQ1SDIwNVYxNTVIMTk1VjE0NVoiIGZpbGw9IiM5Q0EzQUYiLz4KPC9zdmc+";
+                            }}
+                          />
+                        )}
+                      </div>
+                      <div className="bg-white w-full p-[24px] flex flex-col gap-[8px]">
+                        <div className="font-['Marcellus',_serif] text-[#5b626b] text-[20px] tracking-[0.2px] whitespace-nowrap">
+                          {rooms[currentSlide + 1].bedType || "Junior Suite with Terrace"}
+                        </div>
+                        <div
+                          className="font-['Pretendard',_sans-serif] text-[#161b23] text-[24px] font-semibold tracking-[-0.2px] leading-[32px] whitespace-nowrap"
+                          data-field={`rooms.${currentSlide + 1}.name`}
+                        >
+                          {rooms[currentSlide + 1].name}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* 오른쪽 칼럼: 세 번째 카드 + 네비게이션 */}
+              <div className="flex flex-row items-center self-stretch">
+                <div className="flex flex-col gap-[28px] h-full items-end shrink-0">
+                  {/* 세 번째 카드 (상단) */}
+                  <div className="flex-1 flex flex-col gap-[28px] items-start">
+                    {rooms[currentSlide + 2] && (
+                      <div className="flex flex-col items-start">
+                        <div className="relative h-[268px] w-[400px] overflow-hidden">
+                          {rooms[currentSlide + 2].images && rooms[currentSlide + 2].images.length > 0 && (
+                            <img
+                              src={rooms[currentSlide + 2].images[0]}
+                              alt={rooms[currentSlide + 2].name}
+                              className="absolute inset-0 max-w-none object-center object-cover size-full"
+                              onError={(e) => {
+                                const target = e.target as HTMLImageElement;
+                                target.src =
+                                  "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgdmlld0JveD0iMCAwIDQwMCAzMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSI0MDAiIGhlaWdodD0iMzAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0xOTUgMTQ1SDIwNVYxNTVIMTk1VjE0NVoiIGZpbGw9IiM5Q0EzQUYiLz4KPC9zdmc+";
+                              }}
+                            />
+                          )}
+                        </div>
+                        <div className="bg-white w-full p-[24px] flex flex-col gap-[8px]">
+                          <div className="font-['Marcellus',_serif] text-[#5b626b] text-[20px] tracking-[0.2px] whitespace-nowrap">
+                            {rooms[currentSlide + 2].bedType || "Junior Suite with Terrace"}
+                          </div>
+                          <div
+                            className="font-['Pretendard',_sans-serif] text-[#161b23] text-[24px] font-semibold tracking-[-0.2px] leading-[32px] whitespace-nowrap"
+                            data-field={`rooms.${currentSlide + 2}.name`}
+                          >
+                            {rooms[currentSlide + 2].name}
+                          </div>
                         </div>
                       </div>
                     )}
+                  </div>
 
-                    {/* 객실 설명 */}
-                    {room.description && (
-                      <p
-                        className="text-gray-600 leading-relaxed font-light mb-8"
-                        data-field={`rooms.${index}.description`}
-                      >
-                        {room.description}
-                      </p>
-                    )}
+                  {/* 네비게이션 (하단) */}
+                  <div className="flex gap-[28px] items-center">
+                    <button
+                      onClick={() => swiperInstance?.slidePrev()}
+                      disabled={currentSlide === 0}
+                      className="flex items-center justify-center w-[32px] h-[32px] disabled:opacity-30 transition-opacity"
+                      aria-label="이전"
+                    >
+                      <ChevronLeft className="w-[28px] h-[28px] text-[#161b23]" />
+                    </button>
 
-                    {/* 가격 및 예약 */}
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <span className="text-3xl font-light text-gray-900" data-field={`rooms.${index}.price`}>
-                          ₩{room.price.toLocaleString()}
-                        </span>
-                        <span className="text-gray-500 font-light ml-2">/ 박</span>
-                      </div>
-                      <button className="flex items-center text-gray-900 hover:text-gray-600 transition-colors font-light">
-                        예약하기
-                        <ChevronRight className="w-4 h-4 ml-1" />
-                      </button>
+                    <div className="flex font-['Marcellus',_serif] items-center text-[18px] leading-[normal]">
+                      <span className="text-[#161b23]">{currentSlide + 1}</span>
+                      <span className="text-[#7b818e]">/{rooms.length}</span>
                     </div>
+
+                    <button
+                      onClick={() => swiperInstance?.slideNext()}
+                      disabled={currentSlide >= rooms.length - 3}
+                      className="flex items-center justify-center w-[32px] h-[32px] disabled:opacity-30 transition-opacity"
+                      aria-label="다음"
+                    >
+                      <ChevronRight className="w-[28px] h-[28px] text-[#161b23]" />
+                    </button>
                   </div>
                 </div>
-              ))}
+              </div>
             </div>
-          ) : (
-            <div className="text-center py-16">
-              <p className="text-gray-400 font-light">준비 중인 객실이 있습니다.</p>
+
+            {/* 데스크탑 전용: 숨겨진 Swiper (상태 관리용) */}
+            <div className="hidden">
+              <Swiper
+                modules={[]}
+                slidesPerView={1}
+                onSwiper={setSwiperInstance}
+                onSlideChange={(swiper) => setCurrentSlide(swiper.activeIndex)}
+              >
+                {rooms.map((room, index) => (
+                  <SwiperSlide key={room.roomId || index}>
+                    <div />
+                  </SwiperSlide>
+                ))}
+              </Swiper>
             </div>
-          )}
-        </div>
+          </>
+        ) : (
+          <div className="text-center py-12">
+            <p className="text-gray-500">등록된 객실이 없습니다.</p>
+          </div>
+        )}
       </section>
 
       {/* 미니멀 푸터 */}
