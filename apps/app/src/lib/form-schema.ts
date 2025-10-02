@@ -15,7 +15,6 @@ const optionalUrlSchema = z
   .refine((val) => !val || val === "" || z.string().url().safeParse(val).success, {
     message: "유효한 URL 형식이 아닙니다",
   })
-  .optional()
   .default("");
 
 // 이메일 유효성 검증 (선택적)
@@ -24,7 +23,6 @@ const optionalEmailSchema = z
   .refine((val) => !val || val === "" || z.string().email().safeParse(val).success, {
     message: "유효한 이메일 형식이 아닙니다",
   })
-  .optional()
   .default("");
 
 // 전화번호 유효성 검증 (선택적)
@@ -41,7 +39,6 @@ const optionalPhoneSchema = z
       message: "유효한 전화번호 형식이 아닙니다 (예: 02-1234-5678, 010-1234-5678)",
     }
   )
-  .optional()
   .default("");
 
 // 시간 형식 검증 (HH:MM)
@@ -50,7 +47,6 @@ const optionalTimeSchema = z
   .refine((val) => !val || val === "" || /^([01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(val), {
     message: "시간은 HH:MM 형식이어야 합니다 (예: 15:00)",
   })
-  .optional()
   .default("");
 
 // ============================================
@@ -65,8 +61,8 @@ export const headerFormSchema = z.object({
 // ============================================
 export const bannerFormSchema = z.object({
   image: optionalUrlSchema,
-  title: z.string().max(100, "배너 타이틀은 100자를 초과할 수 없습니다").optional().default(""),
-  subtitle: z.string().max(200, "배너 소개글은 200자를 초과할 수 없습니다").optional().default(""),
+  title: z.string().max(100, "배너 타이틀은 100자를 초과할 수 없습니다").default(""),
+  subtitle: z.string().max(200, "배너 소개글은 200자를 초과할 수 없습니다").default(""),
 });
 
 // ============================================
@@ -74,14 +70,14 @@ export const bannerFormSchema = z.object({
 // ============================================
 export const galleryItemFormSchema = z.object({
   image: optionalUrlSchema,
-  title: z.string().max(100, "갤러리 타이틀은 100자를 초과할 수 없습니다").optional().default(""),
-  description: z.string().max(500, "갤러리 설명은 500자를 초과할 수 없습니다").optional().default(""),
+  title: z.string().max(100, "갤러리 타이틀은 100자를 초과할 수 없습니다").default(""),
+  description: z.string().max(500, "갤러리 설명은 500자를 초과할 수 없습니다").default(""),
 });
 
 export const hotelInfoFormSchema = z.object({
   name: z.string().min(1, "호텔 이름은 필수입니다").max(100, "호텔 이름은 100자를 초과할 수 없습니다"),
-  description: z.string().max(2000, "호텔 소개는 2000자를 초과할 수 없습니다").optional().default(""),
-  location: z.string().max(200, "위치는 200자를 초과할 수 없습니다").optional().default(""),
+  description: z.string().max(2000, "호텔 소개는 2000자를 초과할 수 없습니다").default(""),
+  location: z.string().max(200, "위치는 200자를 초과할 수 없습니다").default(""),
   checkInTime: optionalTimeSchema,
   checkOutTime: optionalTimeSchema,
   phoneNumber: optionalPhoneSchema,
@@ -94,10 +90,10 @@ export const hotelInfoFormSchema = z.object({
 // Section_03: 객실 정보 폼 스키마
 // ============================================
 export const roomItemFormSchema = z.object({
-  id: z.string().optional().default(""),
+  id: z.string().default(""),
   image: optionalUrlSchema,
-  title: z.string().max(100, "객실 타이틀은 100자를 초과할 수 없습니다").optional().default(""),
-  description: z.string().max(1000, "객실 설명은 1000자를 초과할 수 없습니다").optional().default(""),
+  title: z.string().max(100, "객실 타이틀은 100자를 초과할 수 없습니다").default(""),
+  description: z.string().max(1000, "객실 설명은 1000자를 초과할 수 없습니다").default(""),
   price: z.coerce.number().nonnegative("객실 가격은 0 이상이어야 합니다").int("객실 가격은 정수여야 합니다").optional(),
   capacity: z.coerce
     .number()
@@ -105,7 +101,7 @@ export const roomItemFormSchema = z.object({
     .min(1, "수용 인원은 최소 1명이어야 합니다")
     .max(20, "수용 인원은 최대 20명까지 가능합니다")
     .optional(),
-  bedType: z.string().max(50, "침대 타입은 50자를 초과할 수 없습니다").optional().default(""),
+  bedType: z.string().max(50, "침대 타입은 50자를 초과할 수 없습니다").default(""),
   roomSize: z.coerce.number().positive("객실 크기는 양수여야 합니다").optional(),
 });
 
@@ -113,10 +109,10 @@ export const roomItemFormSchema = z.object({
 // Section_04: 편의 시설 폼 스키마
 // ============================================
 export const facilityItemFormSchema = z.object({
-  id: z.string().optional().default(""),
+  id: z.string().default(""),
   image: optionalUrlSchema,
-  name: z.string().max(100, "시설 이름은 100자를 초과할 수 없습니다").optional().default(""),
-  description: z.string().max(500, "시설 설명은 500자를 초과할 수 없습니다").optional().default(""),
+  name: z.string().max(100, "시설 이름은 100자를 초과할 수 없습니다").default(""),
+  description: z.string().max(500, "시설 설명은 500자를 초과할 수 없습니다").default(""),
 });
 
 // ============================================
@@ -131,15 +127,61 @@ export const hotelContentFormSchema = z.object({
 });
 
 // ============================================
-// 타입 추출
+// 타입 명시적 정의 (Zod 추론 문제 회피)
 // ============================================
-export type HeaderFormData = z.infer<typeof headerFormSchema>;
-export type BannerFormData = z.infer<typeof bannerFormSchema>;
-export type GalleryItemFormData = z.infer<typeof galleryItemFormSchema>;
-export type HotelInfoFormData = z.infer<typeof hotelInfoFormSchema>;
-export type RoomItemFormData = z.infer<typeof roomItemFormSchema>;
-export type FacilityItemFormData = z.infer<typeof facilityItemFormSchema>;
-export type HotelContentFormData = z.infer<typeof hotelContentFormSchema>;
+export type HeaderFormData = {
+  logoImage: string;
+};
+
+export type BannerFormData = {
+  image: string;
+  title: string;
+  subtitle: string;
+};
+
+export type GalleryItemFormData = {
+  image: string;
+  title: string;
+  description: string;
+};
+
+export type HotelInfoFormData = {
+  name: string;
+  description: string;
+  location: string;
+  checkInTime: string;
+  checkOutTime: string;
+  phoneNumber: string;
+  email: string;
+  mainImage: string;
+  gallery: GalleryItemFormData[];
+};
+
+export type RoomItemFormData = {
+  id: string;
+  image: string;
+  title: string;
+  description: string;
+  price?: number;
+  capacity?: number;
+  bedType: string;
+  roomSize?: number;
+};
+
+export type FacilityItemFormData = {
+  id: string;
+  image: string;
+  name: string;
+  description: string;
+};
+
+export type HotelContentFormData = {
+  header: HeaderFormData;
+  banner: BannerFormData;
+  hotelInfo: HotelInfoFormData;
+  rooms: RoomItemFormData[];
+  facilities: FacilityItemFormData[];
+};
 
 // ============================================
 // 기본값 생성 함수

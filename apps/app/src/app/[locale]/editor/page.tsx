@@ -17,24 +17,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@myapp/ui/components/t
 import { FileSpreadsheet, Settings, Eye, Upload, Edit, Download, Play, BookOpen } from "lucide-react";
 import { type HotelContentFormData } from "@/lib/form-schema";
 import { getFormFieldName } from "@/lib/field-mapping";
-
-interface HotelData {
-  main: {
-    title: string;
-    bannerImages: string[];
-    highlights: string[];
-  };
-  rooms: Array<{
-    roomId: string;
-    name: string;
-    images: string[];
-    amenities: string[];
-    price: number;
-  }>;
-}
+import { type HotelContentData, type HotelData, convertLegacyToNewFormat } from "@/types/excel-schema";
 
 function EditorPageContent() {
-  const [uploadedData, setUploadedData] = useState<HotelData | null>(null);
+  const [uploadedData, setUploadedData] = useState<HotelData | HotelContentData | null>(null);
   const [, setUploadError] = useState<string | null>(null);
   const [currentTab, setCurrentTab] = useState<"upload" | "edit">("upload");
   const [currentTemplate, setCurrentTemplate] = useState<"signature" | "modern">("signature");
@@ -43,10 +29,22 @@ function EditorPageContent() {
   const previewFrameRef = useRef<PreviewFrameRef>(null);
   const formRef = useRef<HotelContentFormRef>(null);
 
-  const handleUploadSuccess = (data: HotelData) => {
+  const handleUploadSuccess = (data: HotelData | HotelContentData) => {
     console.log("Upload successful:", data);
+
+    // 데이터 타입 확인 (레거시 vs 새 형식)
+    const isLegacyFormat = "main" in data && "rooms" in data;
+    const newFormatData: HotelContentData = isLegacyFormat
+      ? convertLegacyToNewFormat(data as HotelData)
+      : (data as HotelContentData);
+
+    console.log("Converted to new format:", newFormatData);
     setUploadedData(data);
     setUploadError(null);
+
+    // 새 형식 데이터를 폼으로 전달
+    setCurrentFormData(newFormatData as unknown as HotelContentFormData);
+
     // 업로드 성공 시 편집 탭으로 자동 전환
     setCurrentTab("edit");
   };
@@ -223,14 +221,26 @@ function EditorPageContent() {
                     <CardContent className="text-green-700">
                       <div className="space-y-2">
                         <p>
-                          <strong>호텔명:</strong> {uploadedData.main?.title || "N/A"}
+                          <strong>호텔명:</strong>{" "}
+                          {"main" in uploadedData
+                            ? uploadedData.main?.title
+                            : "hotelInfo" in uploadedData
+                              ? uploadedData.hotelInfo?.name
+                              : "N/A"}
                         </p>
                         <p>
                           <strong>객실 수:</strong> {uploadedData.rooms?.length || 0}개
                         </p>
-                        <p>
-                          <strong>배너 이미지:</strong> {uploadedData.main?.bannerImages?.length || 0}개
-                        </p>
+                        {"hotelInfo" in uploadedData && uploadedData.hotelInfo?.gallery && (
+                          <p>
+                            <strong>갤러리:</strong> {uploadedData.hotelInfo.gallery.length}개
+                          </p>
+                        )}
+                        {"facilities" in uploadedData && uploadedData.facilities && (
+                          <p>
+                            <strong>편의 시설:</strong> {uploadedData.facilities.length}개
+                          </p>
+                        )}
                       </div>
                       <Separator className="my-4 bg-green-200" />
                       <div className="flex gap-2">
@@ -263,9 +273,16 @@ function EditorPageContent() {
                   actions={[
                     {
                       label: "샘플 파일 다운로드",
-                      href: "/sample/hotel-template.xlsx",
+                      href: "/api/download-template?type=sample",
                       download: true,
                       variant: "default",
+                      icon: <FileSpreadsheet className="w-4 h-4" />,
+                    },
+                    {
+                      label: "빈 템플릿 다운로드",
+                      href: "/api/download-template?type=template",
+                      download: true,
+                      variant: "outline",
                       icon: <FileSpreadsheet className="w-4 h-4" />,
                     },
                   ]}
@@ -273,7 +290,7 @@ function EditorPageContent() {
                 {/* 온보딩을 위한 숨겨진 버튼 */}
                 <div className="hidden">
                   <Button id="sample-download-btn" asChild>
-                    <a href="/sample/hotel-template.xlsx" download>
+                    <a href="/api/download-template?type=sample" download>
                       샘플 다운로드
                     </a>
                   </Button>
@@ -315,13 +332,13 @@ function EditorPageContent() {
           </TabsContent>
 
           <TabsContent value="edit" className="space-y-6">
-            {uploadedData ? (
+            {currentFormData ? (
               <div className="grid grid-cols-1 xl:grid-cols-5 gap-6 h-[calc(100vh-200px)]">
                 {/* 왼쪽: 편집 폼 (2칸) */}
                 <div className="xl:col-span-2 overflow-auto">
                   <HotelContentForm
                     ref={formRef}
-                    initialData={uploadedData}
+                    initialData={currentFormData}
                     onSave={handleFormSave}
                     onPreview={handleFormPreview}
                     onDataChange={handleFormDataChange}
@@ -332,7 +349,7 @@ function EditorPageContent() {
                 <div className="hidden xl:block xl:col-span-3">
                   <PreviewFrame
                     ref={previewFrameRef}
-                    data={currentFormData || uploadedData}
+                    data={currentFormData}
                     hotelId="preview-hotel"
                     template={currentTemplate}
                     onTemplateChange={setCurrentTemplate}

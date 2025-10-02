@@ -73,7 +73,12 @@ export default function PreviewPage() {
 
       switch (type) {
         case "CONTENT_UPDATE":
-          if (payload && typeof payload === "object" && "main" in payload) {
+          // 레거시 형식 (main) 또는 새 형식 (header, hotelInfo) 모두 허용
+          if (
+            payload &&
+            typeof payload === "object" &&
+            ("main" in payload || "header" in payload || "hotelInfo" in payload)
+          ) {
             console.log("Preview page received CONTENT_UPDATE:", payload);
             setHotelData(payload as HotelContentFormData);
             setIsLoading(false);

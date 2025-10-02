@@ -10,35 +10,12 @@ import { Badge } from "@myapp/ui/components/badge";
 import { ScrollArea } from "@myapp/ui/components/scroll-area";
 import { Upload, FileSpreadsheet, CheckCircle, XCircle, Loader2, AlertTriangle } from "lucide-react";
 import { cn } from "@myapp/ui/lib/utils";
-
-interface HotelData {
-  main: {
-    title: string;
-    bannerImages: string[];
-    highlights: string[];
-  };
-  rooms: Array<{
-    roomId: string;
-    name: string;
-    images: string[];
-    amenities: string[];
-    price: number;
-  }>;
-}
+import { type HotelData, type HotelContentData, type ParseError } from "@/types/excel-schema";
 
 interface ExcelUploaderProps {
-  onUploadSuccess?: (data: HotelData) => void;
+  onUploadSuccess?: (data: HotelData | HotelContentData) => void;
   onUploadError?: (error: string) => void;
   className?: string;
-}
-
-interface ParseError {
-  sheet: string;
-  row: number;
-  col: string;
-  code: string;
-  message: string;
-  severity: "error" | "warning";
 }
 
 interface UploadResponse {
@@ -46,7 +23,7 @@ interface UploadResponse {
   fileName: string;
   fileSize: number;
   message: string;
-  data?: HotelData;
+  data?: HotelData | HotelContentData;
   errors?: ParseError[];
   error?: string;
 }
@@ -253,8 +230,16 @@ export function ExcelUploader({ onUploadSuccess, onUploadError, className }: Exc
                   <div className="text-sm">파일 크기: {(uploadMutation.data.fileSize / 1024 / 1024).toFixed(2)}MB</div>
                   {uploadMutation.data.data && (
                     <div className="text-sm">
-                      호텔: {uploadMutation.data.data.main?.title || "N/A"} | 객실:{" "}
-                      {uploadMutation.data.data.rooms?.length || 0}개
+                      호텔:{" "}
+                      {"main" in uploadMutation.data.data
+                        ? uploadMutation.data.data.main?.title
+                        : "hotelInfo" in uploadMutation.data.data
+                          ? uploadMutation.data.data.hotelInfo?.name
+                          : "N/A"}{" "}
+                      | 객실: {uploadMutation.data.data.rooms?.length || 0}개
+                      {"facilities" in uploadMutation.data.data &&
+                        uploadMutation.data.data.facilities &&
+                        ` | 시설: ${uploadMutation.data.data.facilities.length}개`}
                     </div>
                   )}
                 </div>
@@ -283,11 +268,11 @@ export function ExcelUploader({ onUploadSuccess, onUploadError, className }: Exc
                               variant={error.severity === "error" ? "destructive" : "secondary"}
                               className="text-xs"
                             >
-                              {error.sheet}
+                              {error.severity === "error" ? "오류" : "경고"}
                             </Badge>
                             {error.row > 0 && <span className="text-muted-foreground">행 {error.row}</span>}
-                            {error.col && error.col !== "N/A" && (
-                              <span className="text-muted-foreground">{error.col}</span>
+                            {error.field && error.field !== "N/A" && (
+                              <span className="text-muted-foreground">{error.field}</span>
                             )}
                             <span className="flex-1">{error.message}</span>
                           </div>

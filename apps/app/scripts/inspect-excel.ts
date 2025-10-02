@@ -6,7 +6,7 @@ import * as XLSX from "xlsx";
 import * as fs from "fs";
 import * as path from "path";
 
-const filePath = path.join(__dirname, "../public/sample/hotel-sample-new.xlsx");
+const filePath = path.join(__dirname, "../public/sample/hotel-sample.xlsx");
 
 console.log(`파일 읽기: ${filePath}\n`);
 

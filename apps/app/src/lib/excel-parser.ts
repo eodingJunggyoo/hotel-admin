@@ -12,7 +12,7 @@ import {
   type HotelData,
 } from "./excel-validation";
 import { ParseError, ParseResult, ERROR_CODES, type ErrorCode } from "../types/excel-schema";
-import { parseHierarchicalExcel } from "./excel-parser-new";
+import { parseHierarchicalExcel } from "./excel-parser-hierarchical";
 
 /**
  * 엑셀 파일을 파싱하여 호텔 데이터로 변환

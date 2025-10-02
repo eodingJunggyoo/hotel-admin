@@ -11,18 +11,18 @@ import * as XLSX from "xlsx";
 export const HIERARCHICAL_HEADERS = ["Page", "Section", "항목", "내용"] as const;
 
 /**
- * 새로운 계층형 샘플 데이터
+ * 새로운 계층형 샘플 데이터 (실제 이미지 URL 사용)
  */
 export const SAMPLE_HIERARCHICAL_DATA = [
   // 헤더
-  { Page: "헤더", Section: "", 항목: "로고 이미지", 내용: "https://example.com/logo.png" },
+  { Page: "헤더", Section: "", 항목: "로고 이미지", 내용: "" },
 
   // Section_01: 메인 배너
   {
     Page: "메인",
     Section: "Section_01 (메인 배너)",
     항목: "메인 배너 이미지",
-    내용: "https://example.com/banner-main.jpg",
+    내용: "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1920&q=80",
   },
   { Page: "", Section: "", 항목: "메인 배너 타이틀", 내용: "럭셔리한 휴식을 경험하세요" },
   { Page: "", Section: "", 항목: "메인 배너 소개글", 내용: "서울 중심에서 누리는 최상의 편안함" },
@@ -35,21 +35,46 @@ export const SAMPLE_HIERARCHICAL_DATA = [
   { Page: "", Section: "", 항목: "체크아웃 시간", 내용: "11:00" },
   { Page: "", Section: "", 항목: "전화번호", 내용: "02-1234-5678" },
   { Page: "", Section: "", 항목: "이메일", 내용: "info@grandhotel.co.kr" },
-  { Page: "", Section: "", 항목: "대표 이미지", 내용: "https://example.com/hotel-main.jpg" },
+  {
+    Page: "",
+    Section: "",
+    항목: "대표 이미지",
+    내용: "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=1600&q=80",
+  },
 
   // 갤러리
-  { Page: "", Section: "", 항목: "01_갤러리 이미지", 내용: "https://example.com/gallery1.jpg" },
+  {
+    Page: "",
+    Section: "",
+    항목: "01_갤러리 이미지",
+    내용: "https://images.unsplash.com/photo-1564501049412-61c2a3083791?w=800&q=80",
+  },
   { Page: "", Section: "", 항목: "01_갤러리 타이틀", 내용: "로비" },
   { Page: "", Section: "", 항목: "01_갤러리 설명", 내용: "넓고 고급스러운 로비 공간" },
-  { Page: "", Section: "", 항목: "02_갤러리 이미지", 내용: "https://example.com/gallery2.jpg" },
+  {
+    Page: "",
+    Section: "",
+    항목: "02_갤러리 이미지",
+    내용: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800&q=80",
+  },
   { Page: "", Section: "", 항목: "02_갤러리 타이틀", 내용: "레스토랑" },
   { Page: "", Section: "", 항목: "02_갤러리 설명", 내용: "미슐랭 스타 셰프의 정통 요리" },
-  { Page: "", Section: "", 항목: "03_갤러리 이미지", 내용: "https://example.com/gallery3.jpg" },
+  {
+    Page: "",
+    Section: "",
+    항목: "03_갤러리 이미지",
+    내용: "https://images.unsplash.com/photo-1566417713940-fe7c737a9ef2?w=800&q=80",
+  },
   { Page: "", Section: "", 항목: "03_갤러리 타이틀", 내용: "루프탑 바" },
   { Page: "", Section: "", 항목: "03_갤러리 설명", 내용: "서울 야경을 감상할 수 있는 루프탑" },
 
   // Section_03: 객실 정보
-  { Page: "", Section: "Section_03 (객실 정보)", 항목: "01_객실 이미지", 내용: "https://example.com/room-deluxe.jpg" },
+  {
+    Page: "",
+    Section: "Section_03 (객실 정보)",
+    항목: "01_객실 이미지",
+    내용: "https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=800&q=80",
+  },
   { Page: "", Section: "", 항목: "01_객실 타이틀", 내용: "디럭스 더블룸" },
   {
     Page: "",
@@ -62,7 +87,12 @@ export const SAMPLE_HIERARCHICAL_DATA = [
   { Page: "", Section: "", 항목: "01_침대타입", 내용: "더블베드" },
   { Page: "", Section: "", 항목: "01_객실크기", 내용: "30" },
 
-  { Page: "", Section: "", 항목: "02_객실 이미지", 내용: "https://example.com/room-suite.jpg" },
+  {
+    Page: "",
+    Section: "",
+    항목: "02_객실 이미지",
+    내용: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=800&q=80",
+  },
   { Page: "", Section: "", 항목: "02_객실 타이틀", 내용: "이그제큐티브 스위트" },
   { Page: "", Section: "", 항목: "02_객실 설명", 내용: "별도의 거실과 침실을 갖춘 최고급 스위트룸입니다." },
   { Page: "", Section: "", 항목: "02_객실 가격", 내용: "300000" },
@@ -70,7 +100,12 @@ export const SAMPLE_HIERARCHICAL_DATA = [
   { Page: "", Section: "", 항목: "02_침대타입", 내용: "킹베드" },
   { Page: "", Section: "", 항목: "02_객실크기", 내용: "60" },
 
-  { Page: "", Section: "", 항목: "03_객실 이미지", 내용: "https://example.com/room-standard.jpg" },
+  {
+    Page: "",
+    Section: "",
+    항목: "03_객실 이미지",
+    내용: "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=800&q=80",
+  },
   { Page: "", Section: "", 항목: "03_객실 타이틀", 내용: "스탠다드 트윈룸" },
   { Page: "", Section: "", 항목: "03_객실 설명", 내용: "깔끔하고 경제적인 스탠다드 룸입니다." },
   { Page: "", Section: "", 항목: "03_객실 가격", 내용: "100000" },
@@ -83,12 +118,17 @@ export const SAMPLE_HIERARCHICAL_DATA = [
     Page: "",
     Section: "Section_04 (편의 시설)",
     항목: "01_시설 이미지",
-    내용: "https://example.com/facility-pool.jpg",
+    내용: "https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?w=800&q=80",
   },
   { Page: "", Section: "", 항목: "01_시설 이름", 내용: "실내 수영장" },
   { Page: "", Section: "", 항목: "01_시설 설명", 내용: "연중 이용 가능한 온수 수영장" },
 
-  { Page: "", Section: "", 항목: "02_시설 이미지", 내용: "https://example.com/facility-gym.jpg" },
+  {
+    Page: "",
+    Section: "",
+    항목: "02_시설 이미지",
+    내용: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=800&q=80",
+  },
   { Page: "", Section: "", 항목: "02_시설 이름", 내용: "피트니스 센터" },
   { Page: "", Section: "", 항목: "02_시설 설명", 내용: "최신 운동 기구를 갖춘 24시간 피트니스" },
 ];

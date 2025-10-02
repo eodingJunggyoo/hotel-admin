@@ -4,7 +4,7 @@
  */
 
 import { generateSampleExcel, generateTemplateExcel } from "../src/lib/excel-template";
-import { parseHierarchicalExcel } from "../src/lib/excel-parser-new";
+import { parseHierarchicalExcel } from "../src/lib/excel-parser-hierarchical";
 import * as fs from "fs";
 import * as path from "path";
 
@@ -16,7 +16,7 @@ async function testExcelParsing() {
   // 1. 샘플 파일 생성
   console.log("\n[1/4] 샘플 파일 생성 중...");
   const sampleBuffer = generateSampleExcel();
-  const samplePath = path.join(__dirname, "../public/sample/hotel-sample-new.xlsx");
+  const samplePath = path.join(__dirname, "../public/sample/hotel-sample.xlsx");
 
   // public/sample 디렉토리 생성
   const sampleDir = path.dirname(samplePath);
@@ -31,7 +31,7 @@ async function testExcelParsing() {
   // 2. 템플릿 파일 생성
   console.log("\n[2/4] 템플릿 파일 생성 중...");
   const templateBuffer = generateTemplateExcel();
-  const templatePath = path.join(__dirname, "../public/sample/hotel-template-new.xlsx");
+  const templatePath = path.join(__dirname, "../public/sample/hotel-template.xlsx");
   fs.writeFileSync(templatePath, templateBuffer);
   console.log(`✅ 템플릿 파일 생성 완료: ${templatePath}`);
   console.log(`   파일 크기: ${(templateBuffer.length / 1024).toFixed(2)} KB`);

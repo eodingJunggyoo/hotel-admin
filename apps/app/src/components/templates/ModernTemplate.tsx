@@ -1,6 +1,7 @@
 "use client";
 
-import { type HotelContentFormData, type FacilityFormData } from "@/lib/form-schema";
+import { type HotelContentFormData } from "@/lib/form-schema";
+import { PLACEHOLDER_IMAGES } from "@/lib/placeholder-images";
 import { Star, ChevronLeft, ChevronRight } from "lucide-react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Pagination, Navigation } from "swiper/modules";
@@ -16,7 +17,7 @@ interface ModernTemplateProps {
 }
 
 export function ModernTemplate({ data }: ModernTemplateProps) {
-  const { main, rooms } = data;
+  const { banner, hotelInfo, rooms, facilities } = data;
   const [swiperInstance, setSwiperInstance] = useState<SwiperType | null>(null);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [facilitiesSwiperInstance, setFacilitiesSwiperInstance] = useState<SwiperType | null>(null);
@@ -29,38 +30,32 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
         <div className="box-border flex flex-col gap-[12px] lg:gap-[20px] items-center justify-center px-[20px] lg:px-20 xl:px-32 2xl:px-[320px] py-0 lg:py-[10px] relative size-full">
           {/* 배경 이미지 + 오버레이 */}
           <div aria-hidden="true" className="absolute inset-0 pointer-events-none">
-            {main.bannerImages && main.bannerImages.length > 0 ? (
-              <>
-                <Image
-                  src={main.bannerImages[0]}
-                  alt={main.title}
-                  fill
-                  className="object-cover"
-                  priority
-                  sizes="100vw"
-                />
-                <div className="absolute bg-[rgba(0,0,0,0.3)] inset-0 z-10" />
-              </>
-            ) : (
-              <div className="absolute inset-0 bg-gray-300" />
-            )}
+            <Image
+              src={banner.image || PLACEHOLDER_IMAGES.banner}
+              alt={banner.title || hotelInfo.name}
+              fill
+              className="object-cover"
+              priority
+              sizes="100vw"
+            />
+            <div className="absolute bg-[rgba(0,0,0,0.3)] inset-0 z-10" />
           </div>
 
           {/* 텍스트 컨텐츠 */}
           <div
             className="font-['Marcellus',_serif] leading-[0] not-italic relative shrink-0 text-[32px] lg:text-[60px] text-nowrap text-white"
-            data-field="main.title"
+            data-field="banner.title"
           >
-            <p className="leading-[normal] whitespace-pre">{main.title || "TITLE TEXT"}</p>
+            <p className="leading-[normal] whitespace-pre">{banner.title || hotelInfo.name || "TITLE TEXT"}</p>
           </div>
 
-          {main.description && (
+          {hotelInfo.description && (
             <div
               className="flex flex-col font-['Pretendard',_sans-serif] justify-center leading-[26px] lg:leading-[32px] min-w-full not-italic relative shrink-0 text-[18px] lg:text-[24px] text-center text-white tracking-[-0.2px] max-w-4xl"
-              data-field="main.description"
+              data-field="hotelInfo.description"
               style={{ width: "min-content" }}
             >
-              {main.description.split("\n").map((line, index) => (
+              {hotelInfo.description.split("\n").map((line, index) => (
                 <p key={index} className={index === 0 ? "mb-0" : ""}>
                   {line}
                 </p>
@@ -89,20 +84,20 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
                 {/* 호텔명 */}
                 <div
                   className="font-['Marcellus',_serif] text-[#161b23] text-[28px] lg:text-[48px] whitespace-nowrap"
-                  data-field="main.title"
+                  data-field="hotelInfo.name"
                 >
-                  {main.title || "HOTEL NAME"}
+                  {hotelInfo.name || "HOTEL NAME"}
                 </div>
               </div>
 
               {/* 호텔 설명 */}
-              {main.description && (
+              {hotelInfo.description && (
                 <div
                   className="flex flex-col font-['Pretendard',_sans-serif] justify-center leading-[26px] lg:leading-[28px] min-w-full text-[#444b55] text-[16px] lg:text-[20px] text-center tracking-[-0.2px] max-w-4xl mx-auto"
-                  data-field="main.description"
+                  data-field="hotelInfo.description"
                   style={{ width: "min-content" }}
                 >
-                  {main.description.split("\n").map((line, index) => (
+                  {hotelInfo.description.split("\n").map((line, index) => (
                     <p key={index} className={index === 0 ? "mb-0" : ""}>
                       {line}
                     </p>
@@ -111,31 +106,29 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
               )}
 
               {/* 주소 */}
-              {main.location && (
+              {hotelInfo.location && (
                 <div
                   className="flex flex-col font-['Pretendard',_sans-serif] justify-center text-[#7b818e] text-[14px] lg:text-[16px] text-center tracking-[-0.2px] leading-[20px] lg:leading-[24px]"
-                  data-field="main.location"
+                  data-field="hotelInfo.location"
                 >
-                  {main.location}
+                  {hotelInfo.location}
                 </div>
               )}
             </div>
 
-            {/* 큰 이미지 */}
-            {main.bannerImages && main.bannerImages.length > 1 && (
-              <div className="relative h-[158px] lg:h-[600px] w-full">
-                <Image
-                  src={main.bannerImages[1] || main.bannerImages[0]}
-                  alt={main.title}
-                  fill
-                  className="object-cover"
-                  sizes="(max-width: 1024px) 100vw, 1280px"
-                />
-              </div>
-            )}
+            {/* 큰 이미지 (대표 이미지) */}
+            <div className="relative h-[158px] lg:h-[600px] w-full">
+              <Image
+                src={hotelInfo.mainImage || PLACEHOLDER_IMAGES.hotel}
+                alt={hotelInfo.name}
+                fill
+                className="object-cover"
+                sizes="(max-width: 1024px) 100vw, 1280px"
+              />
+            </div>
 
-            {/* 특징 카드 영역 - Swiper 슬라이더 */}
-            {main.highlights && main.highlights.length > 0 && (
+            {/* 갤러리 카드 영역 - Swiper 슬라이더 */}
+            {hotelInfo.gallery && hotelInfo.gallery.length > 0 && (
               <div className="w-full">
                 <Swiper
                   modules={[Pagination, Navigation]}
@@ -155,47 +148,40 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
                   }}
                   className="feature-cards-swiper"
                 >
-                  {main.highlights.map((highlight, index) => {
-                    const cardDescriptions = [
-                      "아름답게 디자인된 구조물과 따뜻하고 개방적인 공간이 잊을 수 없는 여행의 시작을 알립니다.",
-                      "내부에 코스탈 요소는 편안한 분위기를 자아내며\n즉각적인 평온한 숙박을 준비할 수 있게 도와줍니다.",
-                      "리조트는 현대적인 비치 클럽 분위기를 갖추고 있으며,\n곳곳에 따뜻한 필리핀식 환대를 경험할 수 있게 합니다.",
-                    ];
-
-                    return (
-                      <SwiperSlide key={index}>
-                        <div className="flex flex-col gap-[16px] lg:gap-[20px] items-start pb-12">
-                          <div className="relative h-[224px] lg:h-[268px] w-full shadow-[0px_3.35px_33.5px_0px_rgba(0,22,55,0.08)] lg:shadow-[0px_4px_40px_0px_rgba(0,22,55,0.08)]">
-                            {main.bannerImages && main.bannerImages[index + 2] ? (
-                              <Image
-                                src={main.bannerImages[index + 2]}
-                                alt={`호텔 특징 ${index + 1}`}
-                                fill
-                                className="object-cover"
-                                sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                              />
-                            ) : (
-                              <div className="absolute inset-0 bg-gray-200 flex items-center justify-center">
-                                <span className="text-gray-400 text-sm">No Image</span>
-                              </div>
-                            )}
-                          </div>
-                          <div className="flex flex-col gap-[6px] lg:gap-[12px] items-start tracking-[-0.2px] w-full">
+                  {hotelInfo.gallery.map((item, index) => (
+                    <SwiperSlide key={index}>
+                      <div
+                        className="flex flex-col gap-[16px] lg:gap-[20px] items-start pb-12"
+                        data-field={`hotelInfo.gallery.${index}`}
+                      >
+                        <div className="relative h-[224px] lg:h-[268px] w-full shadow-[0px_3.35px_33.5px_0px_rgba(0,22,55,0.08)] lg:shadow-[0px_4px_40px_0px_rgba(0,22,55,0.08)]">
+                          <Image
+                            src={item.image || PLACEHOLDER_IMAGES.gallery}
+                            alt={item.title || `갤러리 ${index + 1}`}
+                            fill
+                            className="object-cover"
+                            sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                          />
+                        </div>
+                        <div className="flex flex-col gap-[6px] lg:gap-[12px] items-start tracking-[-0.2px] w-full px-2">
+                          {item.title && (
                             <div className="flex flex-col font-['Pretendard',_sans-serif] justify-center text-[#161b23] text-[20px] lg:text-[24px] w-full font-semibold leading-[28px] lg:leading-[32px]">
-                              {highlight}
+                              {item.title}
                             </div>
+                          )}
+                          {item.description && (
                             <div className="flex flex-col font-['Pretendard',_sans-serif] justify-center text-[#444b55] text-[16px] lg:text-[18px] w-full leading-[24px] lg:leading-[26px]">
-                              {cardDescriptions[index]?.split("\n").map((line, lineIndex) => (
+                              {item.description.split("\n").map((line, lineIndex) => (
                                 <p key={lineIndex} className={lineIndex === 0 ? "mb-0" : ""}>
                                   {line}
                                 </p>
                               ))}
                             </div>
-                          </div>
+                          )}
                         </div>
-                      </SwiperSlide>
-                    );
-                  })}
+                      </div>
+                    </SwiperSlide>
+                  ))}
                 </Swiper>
               </div>
             )}
@@ -223,11 +209,11 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
                   className="rooms-swiper-mobile"
                 >
                   {rooms.map((room, index) => (
-                    <SwiperSlide key={room.roomId || index}>
+                    <SwiperSlide key={room.id || index}>
                       <div className="flex flex-col items-start">
                         <div className="relative h-[224px] w-full overflow-hidden">
-                          {room.images && room.images.length > 0 ? (
-                            <Image src={room.images[0]} alt={room.name} fill className="object-cover" sizes="100vw" />
+                          {room.image ? (
+                            <Image src={room.image} alt={room.title} fill className="object-cover" sizes="100vw" />
                           ) : (
                             <div className="absolute inset-0 bg-gray-200 flex items-center justify-center">
                               <span className="text-gray-400 text-sm">No Image</span>
@@ -242,7 +228,7 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
                             className="font-['Pretendard',_sans-serif] text-[#161b23] text-[20px] font-semibold tracking-[-0.2px] leading-[28px]"
                             data-field={`rooms.${index}.name`}
                           >
-                            {room.name}
+                            {room.title}
                           </div>
                         </div>
                       </div>
@@ -262,10 +248,10 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
                   {rooms[currentSlide] && (
                     <div className="flex flex-col items-start">
                       <div className="relative h-[268px] w-[400px] overflow-hidden">
-                        {rooms[currentSlide].images && rooms[currentSlide].images.length > 0 ? (
+                        {rooms[currentSlide].image ? (
                           <Image
-                            src={rooms[currentSlide].images[0]}
-                            alt={rooms[currentSlide].name}
+                            src={rooms[currentSlide].image}
+                            alt={rooms[currentSlide].title || "객실"}
                             fill
                             className="object-cover"
                             sizes="400px"
@@ -278,13 +264,13 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
                       </div>
                       <div className="bg-white w-full p-[24px] flex flex-col gap-[8px]">
                         <div className="font-['Marcellus',_serif] text-[#5b626b] text-[20px] tracking-[0.2px] whitespace-nowrap">
-                          {rooms[currentSlide].bedType || "Junior Suite with Terrace"}
+                          {rooms[currentSlide].bedType || "Room"}
                         </div>
                         <div
                           className="font-['Pretendard',_sans-serif] text-[#161b23] text-[24px] font-semibold tracking-[-0.2px] leading-[32px] whitespace-nowrap"
-                          data-field={`rooms.${currentSlide}.name`}
+                          data-field={`rooms.${currentSlide}.title`}
                         >
-                          {rooms[currentSlide].name}
+                          {rooms[currentSlide].title}
                         </div>
                       </div>
                     </div>
@@ -297,10 +283,10 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
                     {rooms[currentSlide + 1] && (
                       <div className="flex flex-col items-start">
                         <div className="relative h-[268px] w-[400px] overflow-hidden">
-                          {rooms[currentSlide + 1].images && rooms[currentSlide + 1].images.length > 0 ? (
+                          {rooms[currentSlide + 1].image ? (
                             <Image
-                              src={rooms[currentSlide + 1].images[0]}
-                              alt={rooms[currentSlide + 1].name}
+                              src={rooms[currentSlide + 1].image}
+                              alt={rooms[currentSlide + 1].title || "객실"}
                               fill
                               className="object-cover"
                               sizes="400px"
@@ -313,13 +299,13 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
                         </div>
                         <div className="bg-white w-full p-[24px] flex flex-col gap-[8px]">
                           <div className="font-['Marcellus',_serif] text-[#5b626b] text-[20px] tracking-[0.2px] whitespace-nowrap">
-                            {rooms[currentSlide + 1].bedType || "Junior Suite with Terrace"}
+                            {rooms[currentSlide + 1].bedType || "Room"}
                           </div>
                           <div
                             className="font-['Pretendard',_sans-serif] text-[#161b23] text-[24px] font-semibold tracking-[-0.2px] leading-[32px] whitespace-nowrap"
-                            data-field={`rooms.${currentSlide + 1}.name`}
+                            data-field={`rooms.${currentSlide + 1}.title`}
                           >
-                            {rooms[currentSlide + 1].name}
+                            {rooms[currentSlide + 1].title}
                           </div>
                         </div>
                       </div>
@@ -335,10 +321,10 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
                       {rooms[currentSlide + 2] && (
                         <div className="flex flex-col items-start">
                           <div className="relative h-[268px] w-[400px] overflow-hidden">
-                            {rooms[currentSlide + 2].images && rooms[currentSlide + 2].images.length > 0 ? (
+                            {rooms[currentSlide + 2].image ? (
                               <Image
-                                src={rooms[currentSlide + 2].images[0]}
-                                alt={rooms[currentSlide + 2].name}
+                                src={rooms[currentSlide + 2].image}
+                                alt={rooms[currentSlide + 2].title || "객실"}
                                 fill
                                 className="object-cover"
                                 sizes="400px"
@@ -351,13 +337,13 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
                           </div>
                           <div className="bg-white w-full p-[24px] flex flex-col gap-[8px]">
                             <div className="font-['Marcellus',_serif] text-[#5b626b] text-[20px] tracking-[0.2px] whitespace-nowrap">
-                              {rooms[currentSlide + 2].bedType || "Junior Suite with Terrace"}
+                              {rooms[currentSlide + 2].bedType || "Room"}
                             </div>
                             <div
                               className="font-['Pretendard',_sans-serif] text-[#161b23] text-[24px] font-semibold tracking-[-0.2px] leading-[32px] whitespace-nowrap"
-                              data-field={`rooms.${currentSlide + 2}.name`}
+                              data-field={`rooms.${currentSlide + 2}.title`}
                             >
-                              {rooms[currentSlide + 2].name}
+                              {rooms[currentSlide + 2].title}
                             </div>
                           </div>
                         </div>
@@ -402,7 +388,7 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
                   onSlideChange={(swiper) => setCurrentSlide(swiper.activeIndex)}
                 >
                   {rooms.map((room, index) => (
-                    <SwiperSlide key={room.roomId || index}>
+                    <SwiperSlide key={room.id || index}>
                       <div />
                     </SwiperSlide>
                   ))}
@@ -434,7 +420,7 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
           <div className="w-full">
             {(() => {
               // 기본 플레이스홀더 시설
-              const defaultFacilities: FacilityFormData[] = [
+              const defaultFacilities = [
                 {
                   name: "레스토랑",
                   image: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800&q=80",
@@ -457,8 +443,7 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
                 },
               ];
 
-              const facilitiesToShow =
-                main.facilities && main.facilities.length > 0 ? main.facilities : defaultFacilities;
+              const facilitiesToShow = facilities && facilities.length > 0 ? facilities : defaultFacilities;
 
               return (
                 <>
@@ -484,22 +469,16 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
                       <SwiperSlide key={index}>
                         <div
                           className="relative h-[224px] lg:h-[400px] w-full overflow-hidden shadow-[0px_3.35px_33.5px_0px_rgba(0,22,55,0.08)] lg:shadow-[0px_4px_40px_0px_rgba(0,22,55,0.08)]"
-                          data-field={`main.facilities.${index}`}
+                          data-field={`facilities.${index}`}
                         >
                           {/* 시설 이미지 */}
-                          {facility.image ? (
-                            <Image
-                              src={facility.image}
-                              alt={facility.name}
-                              fill
-                              className="object-cover"
-                              sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 50vw"
-                            />
-                          ) : (
-                            <div className="absolute inset-0 bg-gray-200 flex items-center justify-center">
-                              <span className="text-gray-400 text-sm">No Image</span>
-                            </div>
-                          )}
+                          <Image
+                            src={facility.image || PLACEHOLDER_IMAGES.facility}
+                            alt={facility.name || "시설"}
+                            fill
+                            className="object-cover"
+                            sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 50vw"
+                          />
 
                           {/* 어두운 그라디언트 오버레이 */}
                           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
@@ -509,14 +488,14 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
                             <div className="flex flex-col gap-[8px] lg:gap-[12px]">
                               <div
                                 className="font-['Pretendard',_sans-serif] text-white text-[20px] lg:text-[28px] font-semibold leading-[28px] lg:leading-[36px] tracking-[-0.2px]"
-                                data-field={`main.facilities.${index}.name`}
+                                data-field={`facilities.${index}.name`}
                               >
                                 {facility.name}
                               </div>
                               {facility.description && (
                                 <div
                                   className="font-['Pretendard',_sans-serif] text-white/90 text-[14px] lg:text-[16px] leading-[22px] lg:leading-[24px] tracking-[-0.2px]"
-                                  data-field={`main.facilities.${index}.description`}
+                                  data-field={`facilities.${index}.description`}
                                 >
                                   {facility.description}
                                 </div>
@@ -568,62 +547,64 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
             {/* 호텔 로고 */}
             <div
               className="font-['Marcellus',_serif] text-white text-[24px] lg:text-[36px] text-center"
-              data-field="main.title"
+              data-field="hotelInfo.name"
             >
-              {main.title || "HOTEL LOGO"}
+              {hotelInfo.name || "HOTEL LOGO"}
             </div>
 
             {/* 연락처 정보 */}
             <div className="flex flex-col gap-[16px] lg:gap-[20px] items-center w-full">
               {/* 주소 */}
-              {main.location && (
+              {hotelInfo.location && (
                 <div
                   className="font-['Pretendard',_sans-serif] text-white/80 text-[14px] lg:text-[16px] text-center tracking-[-0.2px] leading-[20px] lg:leading-[24px]"
-                  data-field="main.location"
+                  data-field="hotelInfo.location"
                 >
-                  {main.location}
+                  {hotelInfo.location}
                 </div>
               )}
 
               {/* 전화번호 & 이메일 */}
               <div className="flex flex-col lg:flex-row gap-[8px] lg:gap-[20px] items-center">
-                {main.phoneNumber && (
+                {hotelInfo.phoneNumber && (
                   <div
                     className="font-['Pretendard',_sans-serif] text-white/80 text-[14px] lg:text-[16px] tracking-[-0.2px] leading-[20px] lg:leading-[24px]"
-                    data-field="main.phoneNumber"
+                    data-field="hotelInfo.phoneNumber"
                   >
-                    Tel. {main.phoneNumber}
+                    Tel. {hotelInfo.phoneNumber}
                   </div>
                 )}
-                {main.phoneNumber && main.email && <div className="hidden lg:block text-white/40">|</div>}
-                {main.email && (
+                {hotelInfo.phoneNumber && hotelInfo.email && <div className="hidden lg:block text-white/40">|</div>}
+                {hotelInfo.email && (
                   <div
                     className="font-['Pretendard',_sans-serif] text-white/80 text-[14px] lg:text-[16px] tracking-[-0.2px] leading-[20px] lg:leading-[24px]"
-                    data-field="main.email"
+                    data-field="hotelInfo.email"
                   >
-                    {main.email}
+                    {hotelInfo.email}
                   </div>
                 )}
               </div>
 
               {/* 체크인/체크아웃 시간 */}
-              {(main.checkInTime || main.checkOutTime) && (
+              {(hotelInfo.checkInTime || hotelInfo.checkOutTime) && (
                 <div className="flex flex-col lg:flex-row gap-[8px] lg:gap-[20px] items-center">
-                  {main.checkInTime && (
+                  {hotelInfo.checkInTime && (
                     <div
                       className="font-['Pretendard',_sans-serif] text-white/60 text-[13px] lg:text-[14px] tracking-[-0.2px] leading-[18px] lg:leading-[20px]"
-                      data-field="main.checkInTime"
+                      data-field="hotelInfo.checkInTime"
                     >
-                      Check-in: {main.checkInTime}
+                      Check-in: {hotelInfo.checkInTime}
                     </div>
                   )}
-                  {main.checkInTime && main.checkOutTime && <div className="hidden lg:block text-white/40">|</div>}
-                  {main.checkOutTime && (
+                  {hotelInfo.checkInTime && hotelInfo.checkOutTime && (
+                    <div className="hidden lg:block text-white/40">|</div>
+                  )}
+                  {hotelInfo.checkOutTime && (
                     <div
                       className="font-['Pretendard',_sans-serif] text-white/60 text-[13px] lg:text-[14px] tracking-[-0.2px] leading-[18px] lg:leading-[20px]"
-                      data-field="main.checkOutTime"
+                      data-field="hotelInfo.checkOutTime"
                     >
-                      Check-out: {main.checkOutTime}
+                      Check-out: {hotelInfo.checkOutTime}
                     </div>
                   )}
                 </div>
@@ -635,7 +616,7 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
 
             {/* 저작권 */}
             <div className="font-['Pretendard',_sans-serif] text-white/40 text-[12px] lg:text-[14px] text-center tracking-[-0.2px] leading-[18px] lg:leading-[20px]">
-              © 2024 {main.title || "Hotel"}. All rights reserved.
+              © 2024 {hotelInfo.name || "Hotel"}. All rights reserved.
             </div>
           </div>
         </div>
