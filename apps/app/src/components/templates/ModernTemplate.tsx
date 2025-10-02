@@ -23,75 +23,48 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* 모던 헤더 */}
-      <header className="bg-white shadow-sm sticky top-0 z-50">
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="flex justify-between items-center py-6">
-            <div>
-              <h1 className="text-3xl font-light text-gray-900 tracking-wide" data-field="main.title">
-                {main.title}
-              </h1>
-              {main.location && (
-                <p className="text-gray-500 mt-1 font-light" data-field="main.location">
-                  {main.location}
+      {/* 메인 배너 */}
+      <section className="relative h-[600px] lg:h-[700px]">
+        <div className="box-border flex flex-col gap-[12px] lg:gap-[20px] items-center justify-center px-[20px] lg:px-20 xl:px-32 2xl:px-[320px] py-0 lg:py-[10px] relative size-full">
+          {/* 배경 이미지 + 오버레이 */}
+          <div aria-hidden="true" className="absolute inset-0 pointer-events-none">
+            {main.bannerImages && main.bannerImages.length > 0 ? (
+              <>
+                <img
+                  src={main.bannerImages[0]}
+                  alt={main.title}
+                  className="absolute max-w-none object-center object-cover size-full"
+                  onError={(e) => {
+                    const target = e.target as HTMLImageElement;
+                    target.src =
+                      "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAwIiBoZWlnaHQ9IjQwMCIgdmlld0JveD0iMCAwIDgwMCA0MDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSI4MDAiIGhlaWdodD0iNDAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0zOTUgMTk1SDQwNVYyMDVIMzk1VjE5NVoiIGZpbGw9IiM5Q0EzQUYiLz4KPC9zdmc+";
+                  }}
+                />
+                <div className="absolute bg-[rgba(0,0,0,0.3)] inset-0" />
+              </>
+            ) : (
+              <div className="absolute inset-0 bg-gray-300" />
+            )}
+          </div>
+
+          {/* 텍스트 컨텐츠 */}
+          <div className="font-['Marcellus',_serif] leading-[0] not-italic relative shrink-0 text-[32px] lg:text-[60px] text-nowrap text-white" data-field="main.title">
+            <p className="leading-[normal] whitespace-pre">{main.title || "TITLE TEXT"}</p>
+          </div>
+
+          {main.description && (
+            <div
+              className="flex flex-col font-['Pretendard',_sans-serif] justify-center leading-[26px] lg:leading-[32px] min-w-full not-italic relative shrink-0 text-[18px] lg:text-[24px] text-center text-white tracking-[-0.2px] max-w-4xl"
+              data-field="main.description"
+              style={{ width: "min-content" }}
+            >
+              {main.description.split("\n").map((line, index) => (
+                <p key={index} className={index === 0 ? "mb-0" : ""}>
+                  {line}
                 </p>
-              )}
-            </div>
-            <div className="hidden md:flex items-center space-x-8">
-              {main.phoneNumber && (
-                <a
-                  href={`tel:${main.phoneNumber}`}
-                  className="text-gray-600 hover:text-black transition-colors font-light"
-                  data-field="main.phoneNumber"
-                >
-                  {main.phoneNumber}
-                </a>
-              )}
-              <button className="bg-black text-white px-6 py-2 rounded-full hover:bg-gray-800 transition-colors font-light">
-                예약하기
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* 풀스크린 히어로 섹션 */}
-      <section className="relative h-screen flex items-center justify-center overflow-hidden">
-        {main.bannerImages && main.bannerImages.length > 0 && (
-          <div className="absolute inset-0">
-            <img
-              src={main.bannerImages[0]}
-              alt={main.title}
-              className="w-full h-full object-cover"
-              onError={(e) => {
-                const target = e.target as HTMLImageElement;
-                target.src =
-                  "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTkyMCIgaGVpZ2h0PSIxMDgwIiB2aWV3Qm94PSIwIDAgMTkyMCAxMDgwIiBmaWxsPSJub25lIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgo8cmVjdCB3aWR0aD0iMTkyMCIgaGVpZ2h0PSIxMDgwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik05NTUgNTM1SDk2NVY1NDVIOTU1VjUzNVoiIGZpbGw9IiM5Q0EzQUYiLz4KPC9zdmc+";
-              }}
-            />
-            <div className="absolute inset-0 bg-black bg-opacity-40"></div>
-          </div>
-        )}
-
-        <div className="relative z-10 text-center text-white max-w-4xl mx-auto px-6">
-          <h2 className="text-6xl md:text-7xl font-thin mb-8 tracking-wider" data-field="main.title">
-            {main.title}
-          </h2>
-          {main.highlights && main.highlights.length > 0 && (
-            <div className="flex flex-wrap justify-center gap-4 mb-12" data-field="main.highlights">
-              {main.highlights.map((highlight, index) => (
-                <span
-                  key={index}
-                  className="border border-white border-opacity-50 px-6 py-2 text-sm font-light tracking-wide backdrop-blur-sm"
-                >
-                  {highlight}
-                </span>
               ))}
             </div>
           )}
-          <button className="bg-white text-black px-8 py-3 font-light tracking-wide hover:bg-gray-100 transition-colors">
-            객실 둘러보기
-          </button>
         </div>
       </section>
 
