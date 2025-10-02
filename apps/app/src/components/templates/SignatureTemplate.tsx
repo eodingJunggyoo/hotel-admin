@@ -28,9 +28,11 @@ export function SignatureTemplate({ data }: SignatureTemplateProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">{main.title}</h1>
+              <h1 className="text-2xl font-bold text-gray-900" data-field="main.title">
+                {main.title}
+              </h1>
               {main.location && (
-                <p className="text-sm text-gray-600 flex items-center mt-1">
+                <p className="text-sm text-gray-600 flex items-center mt-1" data-field="main.location">
                   <MapPin className="w-4 h-4 mr-1" />
                   {main.location}
                 </p>
@@ -38,13 +40,21 @@ export function SignatureTemplate({ data }: SignatureTemplateProps) {
             </div>
             <div className="flex items-center space-x-4 text-sm text-gray-600">
               {main.phoneNumber && (
-                <a href={`tel:${main.phoneNumber}`} className="flex items-center hover:text-blue-600">
+                <a
+                  href={`tel:${main.phoneNumber}`}
+                  className="flex items-center hover:text-blue-600"
+                  data-field="main.phoneNumber"
+                >
                   <Phone className="w-4 h-4 mr-1" />
                   {main.phoneNumber}
                 </a>
               )}
               {main.email && (
-                <a href={`mailto:${main.email}`} className="flex items-center hover:text-blue-600">
+                <a
+                  href={`mailto:${main.email}`}
+                  className="flex items-center hover:text-blue-600"
+                  data-field="main.email"
+                >
                   <Mail className="w-4 h-4 mr-1" />
                   {main.email}
                 </a>
@@ -70,9 +80,11 @@ export function SignatureTemplate({ data }: SignatureTemplateProps) {
             />
             <div className="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center">
               <div className="text-center text-white">
-                <h2 className="text-4xl font-bold mb-4">{main.title}</h2>
+                <h2 className="text-4xl font-bold mb-4" data-field="main.title">
+                  {main.title}
+                </h2>
                 {main.highlights && main.highlights.length > 0 && (
-                  <div className="flex flex-wrap justify-center gap-2">
+                  <div className="flex flex-wrap justify-center gap-2" data-field="main.highlights">
                     {main.highlights.map((highlight, index) => (
                       <span
                         key={index}
@@ -97,7 +109,9 @@ export function SignatureTemplate({ data }: SignatureTemplateProps) {
             <div>
               <h3 className="text-2xl font-bold text-gray-900 mb-6">호텔 소개</h3>
               {main.description ? (
-                <p className="text-gray-600 leading-relaxed">{main.description}</p>
+                <p className="text-gray-600 leading-relaxed" data-field="main.description">
+                  {main.description}
+                </p>
               ) : (
                 <p className="text-gray-400 italic">호텔 설명이 없습니다.</p>
               )}
@@ -167,7 +181,9 @@ export function SignatureTemplate({ data }: SignatureTemplateProps) {
 
                   <div className="p-6">
                     {/* 객실명 */}
-                    <h4 className="text-xl font-bold text-gray-900 mb-2">{room.name}</h4>
+                    <h4 className="text-xl font-bold text-gray-900 mb-2" data-field={`rooms.${index}.name`}>
+                      {room.name}
+                    </h4>
 
                     {/* 객실 정보 */}
                     <div className="space-y-2 mb-4">
@@ -211,7 +227,9 @@ export function SignatureTemplate({ data }: SignatureTemplateProps) {
 
                     {/* 가격 */}
                     <div className="flex items-center justify-between">
-                      <span className="text-2xl font-bold text-blue-600">₩{room.price.toLocaleString()}</span>
+                      <span className="text-2xl font-bold text-blue-600" data-field={`rooms.${index}.price`}>
+                        ₩{room.price.toLocaleString()}
+                      </span>
                       <span className="text-sm text-gray-500">/ 박</span>
                     </div>
                   </div>

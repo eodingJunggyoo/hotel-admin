@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { ExcelUploader } from "@/components/excel-uploader";
 import { HotelContentForm } from "@/components/forms/HotelContentForm";
 import { PreviewFrame } from "@/components/preview/PreviewFrame";
@@ -16,6 +16,7 @@ import { Separator } from "@myapp/ui/components/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@myapp/ui/components/tabs";
 import { FileSpreadsheet, Settings, Eye, Upload, Edit, Download, Play, BookOpen } from "lucide-react";
 import { type HotelContentFormData } from "@/lib/form-schema";
+import { getFormFieldName } from "@/lib/field-mapping";
 
 interface HotelData {
   main: {
@@ -37,7 +38,10 @@ function EditorPageContent() {
   const [, setUploadError] = useState<string | null>(null);
   const [currentTab, setCurrentTab] = useState<"upload" | "edit">("upload");
   const [currentTemplate, setCurrentTemplate] = useState<"signature" | "modern">("signature");
+  const [currentFormData, setCurrentFormData] = useState<HotelContentFormData | null>(null);
   const { startOnboarding, isCompleted } = useOnboarding();
+  const previewFrameRef = useRef<HTMLIFrameElement>(null);
+  const formRef = useRef<any>(null);
 
   const handleUploadSuccess = (data: HotelData) => {
     console.log("Upload successful:", data);
@@ -62,6 +66,34 @@ function EditorPageContent() {
     console.log("Preview data:", data);
     // 프리뷰 로직은 실시간으로 동작함 (T-008에서 구현됨)
   };
+
+  // 실시간 폼 데이터 변경 처리 (최종 안정화된 버전)
+  const handleFormDataChange = useCallback((data: HotelContentFormData) => {
+    console.log("Editor received form data change:", data);
+    // 무조건 업데이트 (PreviewFrame에서 debounce 처리)
+    setCurrentFormData(data);
+    console.log("Current form data updated");
+  }, []);
+
+  // 프리뷰에서 필드 포커스 요청 처리
+  const handleFieldFocus = useCallback((fieldKey: string) => {
+    console.log("Focus requested for field:", fieldKey);
+
+    // 필드 키를 폼 필드 이름으로 변환
+    const formFieldName = getFormFieldName(fieldKey);
+
+    // 폼에서 해당 필드로 포커스 이동
+    if (formRef.current?.focusField) {
+      formRef.current.focusField(formFieldName);
+    } else {
+      // 대체 방법: DOM에서 직접 필드 찾기
+      const fieldElement = document.querySelector(`[name="${formFieldName}"]`) as HTMLElement;
+      if (fieldElement) {
+        fieldElement.focus();
+        fieldElement.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+  }, []);
 
   // 온보딩 시작 함수
   const handleStartOnboarding = useCallback(() => {
@@ -287,16 +319,24 @@ function EditorPageContent() {
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 h-[calc(100vh-200px)]">
                 {/* 왼쪽: 편집 폼 */}
                 <div className="overflow-auto">
-                  <HotelContentForm initialData={uploadedData} onSave={handleFormSave} onPreview={handleFormPreview} />
+                  <HotelContentForm
+                    ref={formRef}
+                    initialData={uploadedData}
+                    onSave={handleFormSave}
+                    onPreview={handleFormPreview}
+                    onDataChange={handleFormDataChange}
+                  />
                 </div>
 
                 {/* 오른쪽: 실시간 프리뷰 */}
                 <div className="hidden xl:block">
                   <PreviewFrame
-                    data={uploadedData}
+                    ref={previewFrameRef}
+                    data={currentFormData || uploadedData}
                     hotelId="preview-hotel"
                     template={currentTemplate}
                     onTemplateChange={setCurrentTemplate}
+                    onFieldFocus={handleFieldFocus}
                   />
                 </div>
               </div>

@@ -28,14 +28,21 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
         <div className="max-w-6xl mx-auto px-6">
           <div className="flex justify-between items-center py-6">
             <div>
-              <h1 className="text-3xl font-light text-gray-900 tracking-wide">{main.title}</h1>
-              {main.location && <p className="text-gray-500 mt-1 font-light">{main.location}</p>}
+              <h1 className="text-3xl font-light text-gray-900 tracking-wide" data-field="main.title">
+                {main.title}
+              </h1>
+              {main.location && (
+                <p className="text-gray-500 mt-1 font-light" data-field="main.location">
+                  {main.location}
+                </p>
+              )}
             </div>
             <div className="hidden md:flex items-center space-x-8">
               {main.phoneNumber && (
                 <a
                   href={`tel:${main.phoneNumber}`}
                   className="text-gray-600 hover:text-black transition-colors font-light"
+                  data-field="main.phoneNumber"
                 >
                   {main.phoneNumber}
                 </a>
@@ -67,9 +74,11 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
         )}
 
         <div className="relative z-10 text-center text-white max-w-4xl mx-auto px-6">
-          <h2 className="text-6xl md:text-7xl font-thin mb-8 tracking-wider">{main.title}</h2>
+          <h2 className="text-6xl md:text-7xl font-thin mb-8 tracking-wider" data-field="main.title">
+            {main.title}
+          </h2>
           {main.highlights && main.highlights.length > 0 && (
-            <div className="flex flex-wrap justify-center gap-4 mb-12">
+            <div className="flex flex-wrap justify-center gap-4 mb-12" data-field="main.highlights">
               {main.highlights.map((highlight, index) => (
                 <span
                   key={index}
@@ -91,7 +100,12 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
         <div className="max-w-4xl mx-auto px-6 text-center">
           <h3 className="text-4xl font-thin text-gray-900 mb-12 tracking-wide">Experience</h3>
           {main.description ? (
-            <p className="text-lg text-gray-600 leading-relaxed font-light max-w-2xl mx-auto">{main.description}</p>
+            <p
+              className="text-lg text-gray-600 leading-relaxed font-light max-w-2xl mx-auto"
+              data-field="main.description"
+            >
+              {main.description}
+            </p>
           ) : (
             <p className="text-lg text-gray-400 italic font-light">호텔의 특별한 경험을 준비하고 있습니다.</p>
           )}
@@ -106,21 +120,27 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
               <div className="text-center">
                 <Clock className="w-8 h-8 text-gray-400 mx-auto mb-4" />
                 <h4 className="text-lg font-light text-gray-900 mb-2">체크인</h4>
-                <p className="text-gray-600 font-light">{main.checkInTime}</p>
+                <p className="text-gray-600 font-light" data-field="main.checkInTime">
+                  {main.checkInTime}
+                </p>
               </div>
             )}
             {main.checkOutTime && (
               <div className="text-center">
                 <Clock className="w-8 h-8 text-gray-400 mx-auto mb-4" />
                 <h4 className="text-lg font-light text-gray-900 mb-2">체크아웃</h4>
-                <p className="text-gray-600 font-light">{main.checkOutTime}</p>
+                <p className="text-gray-600 font-light" data-field="main.checkOutTime">
+                  {main.checkOutTime}
+                </p>
               </div>
             )}
             {main.location && (
               <div className="text-center">
                 <MapPin className="w-8 h-8 text-gray-400 mx-auto mb-4" />
                 <h4 className="text-lg font-light text-gray-900 mb-2">위치</h4>
-                <p className="text-gray-600 font-light">{main.location}</p>
+                <p className="text-gray-600 font-light" data-field="main.location">
+                  {main.location}
+                </p>
               </div>
             )}
           </div>
@@ -164,18 +184,23 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
 
                   {/* 객실 정보 */}
                   <div className={`${index % 2 === 1 ? "lg:col-start-1 lg:row-start-1" : ""}`}>
-                    <h4 className="text-3xl font-thin text-gray-900 mb-6 tracking-wide">{room.name}</h4>
+                    <h4
+                      className="text-3xl font-thin text-gray-900 mb-6 tracking-wide"
+                      data-field={`rooms.${index}.name`}
+                    >
+                      {room.name}
+                    </h4>
 
                     {/* 객실 세부정보 */}
                     <div className="space-y-3 mb-8 text-gray-600 font-light">
-                      {room.capacity && <p>수용인원: {room.capacity}명</p>}
-                      {room.bedType && <p>침대 타입: {room.bedType}</p>}
-                      {room.roomSize && <p>객실 크기: {room.roomSize}㎡</p>}
+                      {room.capacity && <p data-field={`rooms.${index}.capacity`}>수용인원: {room.capacity}명</p>}
+                      {room.bedType && <p data-field={`rooms.${index}.bedType`}>침대 타입: {room.bedType}</p>}
+                      {room.roomSize && <p data-field={`rooms.${index}.roomSize`}>객실 크기: {room.roomSize}㎡</p>}
                     </div>
 
                     {/* 어메니티 */}
                     {room.amenities && room.amenities.length > 0 && (
-                      <div className="mb-8">
+                      <div className="mb-8" data-field={`rooms.${index}.amenities`}>
                         <div className="grid grid-cols-2 gap-4">
                           {room.amenities.map((amenity, amenityIndex) => (
                             <div key={amenityIndex} className="flex items-center text-gray-600 font-light">
@@ -189,13 +214,20 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
 
                     {/* 객실 설명 */}
                     {room.description && (
-                      <p className="text-gray-600 leading-relaxed font-light mb-8">{room.description}</p>
+                      <p
+                        className="text-gray-600 leading-relaxed font-light mb-8"
+                        data-field={`rooms.${index}.description`}
+                      >
+                        {room.description}
+                      </p>
                     )}
 
                     {/* 가격 및 예약 */}
                     <div className="flex items-center justify-between">
                       <div>
-                        <span className="text-3xl font-light text-gray-900">₩{room.price.toLocaleString()}</span>
+                        <span className="text-3xl font-light text-gray-900" data-field={`rooms.${index}.price`}>
+                          ₩{room.price.toLocaleString()}
+                        </span>
                         <span className="text-gray-500 font-light ml-2">/ 박</span>
                       </div>
                       <button className="flex items-center text-gray-900 hover:text-gray-600 transition-colors font-light">
@@ -221,9 +253,9 @@ export function ModernTemplate({ data }: ModernTemplateProps) {
           <div className="text-center">
             <h4 className="text-2xl font-thin mb-8 tracking-wider">{main.title}</h4>
             <div className="flex flex-col sm:flex-row justify-center items-center space-y-4 sm:space-y-0 sm:space-x-12 text-sm font-light">
-              {main.location && <span>{main.location}</span>}
-              {main.phoneNumber && <span>{main.phoneNumber}</span>}
-              {main.email && <span>{main.email}</span>}
+              {main.location && <span data-field="main.location">{main.location}</span>}
+              {main.phoneNumber && <span data-field="main.phoneNumber">{main.phoneNumber}</span>}
+              {main.email && <span data-field="main.email">{main.email}</span>}
             </div>
             <div className="mt-12 pt-8 border-t border-gray-800 text-xs text-gray-400 font-light">
               © 2024 {main.title}
