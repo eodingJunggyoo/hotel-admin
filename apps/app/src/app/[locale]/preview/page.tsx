@@ -22,6 +22,12 @@ export default function PreviewPage() {
   const [highlightedField, setHighlightedField] = useState<string | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
+  // 독립 모드 감지 (새 탭으로 열렸는지 확인)
+  const [isStandaloneMode] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window === window.top || window.parent === window;
+  });
+
   // 하이라이트 처리 함수
   const handleHighlight = useCallback((fieldKey: string) => {
     setHighlightedField(fieldKey);
@@ -111,29 +117,59 @@ export default function PreviewPage() {
     }
   }, []);
 
+  // 독립 모드에서 sessionStorage로부터 데이터 로드
+  useEffect(() => {
+    if (isStandaloneMode && hotelId) {
+      try {
+        const storageKey = `preview-data-${hotelId}`;
+        const savedData = sessionStorage.getItem(storageKey);
+
+        if (savedData) {
+          const parsedData = JSON.parse(savedData);
+          console.log("Standalone mode: loaded data from sessionStorage", parsedData);
+          setHotelData(parsedData);
+          setIsLoading(false);
+        } else {
+          console.warn("Standalone mode: no data found in sessionStorage");
+          setIsLoading(false);
+        }
+      } catch (error) {
+        console.error("Failed to load preview data from sessionStorage:", error);
+        setIsLoading(false);
+      }
+    }
+  }, [isStandaloneMode, hotelId]);
+
   // 메시지 리스너 등록
   useEffect(() => {
-    window.addEventListener("message", handleMessage);
-    document.addEventListener("click", handleElementClick);
+    // 독립 모드가 아닐 때만 메시지 리스너 등록
+    if (!isStandaloneMode) {
+      window.addEventListener("message", handleMessage);
+      document.addEventListener("click", handleElementClick);
 
-    // 초기 로드 시 부모에게 준비 완료 신호 전송
-    const notifyReady = () => {
-      window.parent.postMessage({ type: "PREVIEW_READY", payload: { hotelId } }, window.location.origin);
-    };
+      // 초기 로드 시 부모에게 준비 완료 신호 전송
+      const notifyReady = () => {
+        window.parent.postMessage({ type: "PREVIEW_READY", payload: { hotelId } }, window.location.origin);
+      };
 
-    // DOM이 완전히 로드된 후 신호 전송
-    if (document.readyState === "complete") {
-      notifyReady();
+      // DOM이 완전히 로드된 후 신호 전송
+      if (document.readyState === "complete") {
+        notifyReady();
+      } else {
+        window.addEventListener("load", notifyReady);
+      }
+
+      return () => {
+        window.removeEventListener("message", handleMessage);
+        window.removeEventListener("load", notifyReady);
+        document.removeEventListener("click", handleElementClick);
+      };
     } else {
-      window.addEventListener("load", notifyReady);
+      // 독립 모드에서는 클릭 이벤트만 등록 (하이라이트 기능은 제거)
+      // 실제로는 독립 모드에서는 편집 기능이 없으므로 클릭 이벤트도 불필요
+      return () => {};
     }
-
-    return () => {
-      window.removeEventListener("message", handleMessage);
-      window.removeEventListener("load", notifyReady);
-      document.removeEventListener("click", handleElementClick);
-    };
-  }, [handleMessage, handleElementClick, hotelId]);
+  }, [isStandaloneMode, handleMessage, handleElementClick, hotelId]);
 
   // 모바일 메뉴 열릴 때 body 스크롤 방지
   useEffect(() => {
@@ -149,13 +185,31 @@ export default function PreviewPage() {
   }, [isMobileMenuOpen]);
 
   // 로딩 상태
-  if (isLoading || !hotelData) {
+  if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
           <p className="text-gray-600">프리뷰를 준비하고 있습니다...</p>
           <p className="text-sm text-gray-400 mt-2">Hotel ID: {hotelId || "N/A"}</p>
+          {isStandaloneMode && <p className="text-sm text-blue-600 mt-1">(독립 모드)</p>}
+        </div>
+      </div>
+    );
+  }
+
+  // 데이터가 없는 경우 (독립 모드에서 sessionStorage에 데이터가 없을 때)
+  if (!hotelData) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center max-w-md">
+          <div className="text-gray-400 text-6xl mb-4">📄</div>
+          <p className="text-gray-600 mb-2">프리뷰 데이터를 찾을 수 없습니다.</p>
+          <p className="text-sm text-gray-400">
+            {isStandaloneMode
+              ? "편집기에서 '새 탭에서 열기'를 다시 시도해주세요."
+              : "편집기에서 데이터를 전송 중입니다..."}
+          </p>
         </div>
       </div>
     );

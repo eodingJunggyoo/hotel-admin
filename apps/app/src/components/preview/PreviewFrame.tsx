@@ -198,6 +198,13 @@ export const PreviewFrame = forwardRef<PreviewFrameRef, PreviewFrameProps>(
 
     // 새 탭에서 열기
     const handleOpenInNewTab = () => {
+      // sessionStorage에 현재 데이터 저장 (새 탭에서 사용하기 위함)
+      try {
+        const storageKey = `preview-data-${hotelId}`;
+        sessionStorage.setItem(storageKey, JSON.stringify(data));
+      } catch (error) {
+        console.error("Failed to save preview data to sessionStorage:", error);
+      }
       window.open(previewUrl, "_blank");
     };
 
