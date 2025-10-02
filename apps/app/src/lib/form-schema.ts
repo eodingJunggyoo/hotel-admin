@@ -8,16 +8,20 @@ import { z } from "zod";
 // URL 유효성 검증 헬퍼
 const urlSchema = z.string().url("유효한 URL 형식이 아닙니다");
 
-// 이메일 유효성 검증 헬퍼
-const emailSchema = z.string().email("유효한 이메일 형식이 아닙니다");
+// 이메일 유효성 검증 헬퍼 (빈 문자열도 허용)
+const emailSchema = z.string().email("유효한 이메일 형식이 아닙니다").or(z.string().length(0));
 
-// 전화번호 유효성 검증 헬퍼 (한국 전화번호 형식)
+// 전화번호 유효성 검증 헬퍼 (한국 전화번호 형식 - 빈 문자열도 허용)
 const phoneSchema = z
   .string()
-  .regex(/^(0[2-9][0-9]{1,2}-?[0-9]{3,4}-?[0-9]{4}|01[0-9]-?[0-9]{3,4}-?[0-9]{4})$/, "유효한 전화번호 형식이 아닙니다");
+  .regex(/^(0[2-9][0-9]{1,2}-?[0-9]{3,4}-?[0-9]{4}|01[0-9]-?[0-9]{3,4}-?[0-9]{4})$/, "유효한 전화번호 형식이 아닙니다")
+  .or(z.string().length(0));
 
-// 시간 형식 검증 (HH:MM)
-const timeSchema = z.string().regex(/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/, "시간은 HH:MM 형식이어야 합니다 (예: 15:00)");
+// 시간 형식 검증 (HH:MM - 빈 문자열도 허용)
+const timeSchema = z
+  .string()
+  .regex(/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/, "시간은 HH:MM 형식이어야 합니다 (예: 15:00)")
+  .or(z.string().length(0));
 
 // 메인 섹션 폼 스키마
 export const mainFormSchema = z.object({

@@ -7,6 +7,8 @@ export const runtime = "nodejs";
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 const ALLOWED_MIME_TYPES = [
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", // .xlsx
+  "application/octet-stream", // 일부 브라우저에서 사용
+  "", // 빈 MIME 타입도 허용 (파일 확장자로 검증)
 ];
 
 export async function POST(request: NextRequest) {
@@ -29,9 +31,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unsupported file type. Only .xlsx files are allowed." }, { status: 415 });
     }
 
-    // MIME 타입 검사
-    if (!ALLOWED_MIME_TYPES.includes(file.type)) {
-      return NextResponse.json({ error: "Invalid file format. Please upload a valid Excel file." }, { status: 415 });
+    // MIME 타입 검사 (더 유연한 검증)
+    if (file.type && !ALLOWED_MIME_TYPES.includes(file.type)) {
+      console.warn(`Unexpected MIME type: ${file.type} for file: ${file.name}`);
+      // MIME 타입이 예상과 다르더라도 파일 확장자가 올바르면 계속 진행
+      // return NextResponse.json({ error: "Invalid file format. Please upload a valid Excel file." }, { status: 415 });
     }
 
     // 파일 크기 재검사
@@ -44,7 +48,7 @@ export async function POST(request: NextRequest) {
     const buffer = Buffer.from(arrayBuffer);
 
     // 엑셀 파일 파싱 및 유효성 검증
-    console.log(`Parsing Excel file: ${file.name}, size: ${file.size} bytes`);
+    console.log(`Parsing Excel file: ${file.name}, size: ${file.size} bytes, MIME type: ${file.type}`);
     const parseResult = await parseExcelFile(buffer);
 
     // 파싱 결과에 따른 응답

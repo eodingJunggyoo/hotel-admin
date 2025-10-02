@@ -1,6 +1,6 @@
 "use client";
 
-import { useFieldArray, useFormContext } from "react-hook-form";
+import { useFieldArray, useFormContext, Control } from "react-hook-form";
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@myapp/ui/components/form";
 import { Input } from "@myapp/ui/components/input";
 import { Textarea } from "@myapp/ui/components/textarea";
@@ -10,8 +10,28 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@myapp
 import { Plus, Trash2, HelpCircle, Hotel } from "lucide-react";
 import { FIELD_HELP_TEXT, type HotelContentFormData } from "@/lib/form-schema";
 
-export function MainSectionForm() {
-  const { control } = useFormContext<HotelContentFormData>();
+interface MainSectionFormProps {
+  control?: Control<HotelContentFormData>;
+}
+
+export function MainSectionForm({ control: controlProp }: MainSectionFormProps) {
+  // props로 받은 control이 있으면 사용하고, 없으면 useFormContext 사용
+  const formContext = useFormContext<HotelContentFormData>();
+  const control = controlProp || formContext?.control;
+
+  // control이 없으면 에러 처리
+  if (!control) {
+    console.error("MainSectionForm: No form control available. Make sure the component is wrapped in a Form provider.");
+    return (
+      <Card>
+        <CardContent className="p-6">
+          <div className="text-center text-muted-foreground">
+            폼 컨텍스트를 찾을 수 없습니다. 페이지를 새로고침해주세요.
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   const {
     fields: bannerImageFields,

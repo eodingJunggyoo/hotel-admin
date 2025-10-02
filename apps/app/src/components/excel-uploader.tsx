@@ -71,12 +71,33 @@ export function ExcelUploader({ onUploadSuccess, onUploadError, className }: Exc
       setUploadProgress(90);
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Upload failed");
+        let errorMessage = "Upload failed";
+        try {
+          // 먼저 텍스트로 읽어서 JSON인지 확인
+          const responseText = await response.text();
+          try {
+            const errorData = JSON.parse(responseText);
+            errorMessage = errorData.error || errorData.message || errorMessage;
+          } catch (jsonError) {
+            // JSON이 아닌 경우 (HTML 오류 페이지 등)
+            console.error("Server error response:", responseText);
+            errorMessage = `Server error (${response.status}): ${response.statusText}`;
+          }
+        } catch (readError) {
+          console.error("Failed to read error response:", readError);
+          errorMessage = `Server error (${response.status}): ${response.statusText}`;
+        }
+        throw new Error(errorMessage);
       }
 
       setUploadProgress(100);
-      return await response.json();
+
+      try {
+        return await response.json();
+      } catch (parseError) {
+        console.error("Failed to parse success response:", parseError);
+        throw new Error("Invalid response format from server");
+      }
     },
     onSuccess: (data) => {
       setUploadProgress(0);

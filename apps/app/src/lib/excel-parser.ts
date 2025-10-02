@@ -20,8 +20,10 @@ export async function parseExcelFile(buffer: Buffer): Promise<ParseResult> {
   const errors: ParseError[] = [];
 
   try {
+    console.log("Starting Excel file parsing...");
     // 엑셀 파일 읽기
     const workbook = XLSX.read(buffer, { type: "buffer", cellDates: true });
+    console.log("Excel workbook loaded, sheet names:", workbook.SheetNames);
 
     // 필수 시트 존재 확인
     if (!workbook.SheetNames.includes("Main")) {

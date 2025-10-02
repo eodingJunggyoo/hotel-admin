@@ -1,15 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { ExcelUploader } from "@/components/excel-uploader";
 import { HotelContentForm } from "@/components/forms/HotelContentForm";
+import { PreviewFrame } from "@/components/preview/PreviewFrame";
 import { AuthGuard } from "@/components/clerk/AuthGuard";
+import { OnboardingProvider, useOnboarding } from "@/components/onboarding/OnboardingProvider";
+import { OnboardingOverlay } from "@/components/onboarding/OnboardingOverlay";
+import { GuideCard } from "@/components/guide/GuideCard";
+import { HelpTooltip } from "@/components/guide/HelpTooltip";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@myapp/ui/components/card";
 import { Button } from "@myapp/ui/components/button";
 import { Badge } from "@myapp/ui/components/badge";
 import { Separator } from "@myapp/ui/components/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@myapp/ui/components/tabs";
-import { FileSpreadsheet, Settings, Eye, Upload, Edit } from "lucide-react";
+import { FileSpreadsheet, Settings, Eye, Upload, Edit, Download, Play, BookOpen } from "lucide-react";
 import { type HotelContentFormData } from "@/lib/form-schema";
 
 interface HotelData {
@@ -27,10 +32,12 @@ interface HotelData {
   }>;
 }
 
-export default function EditorPage() {
+function EditorPageContent() {
   const [uploadedData, setUploadedData] = useState<HotelData | null>(null);
   const [, setUploadError] = useState<string | null>(null);
   const [currentTab, setCurrentTab] = useState<"upload" | "edit">("upload");
+  const [currentTemplate, setCurrentTemplate] = useState<"signature" | "modern">("signature");
+  const { startOnboarding, isCompleted } = useOnboarding();
 
   const handleUploadSuccess = (data: HotelData) => {
     console.log("Upload successful:", data);
@@ -53,8 +60,43 @@ export default function EditorPage() {
 
   const handleFormPreview = (data: HotelContentFormData) => {
     console.log("Preview data:", data);
-    // TODO: 프리뷰 로직 구현 (T-008에서)
+    // 프리뷰 로직은 실시간으로 동작함 (T-008에서 구현됨)
   };
+
+  // 온보딩 시작 함수
+  const handleStartOnboarding = useCallback(() => {
+    const steps = [
+      {
+        id: "sample-download",
+        title: "1단계: 샘플 파일 다운로드",
+        content: "먼저 샘플 Excel 파일을 다운로드하여 호텔 데이터 구조를 확인해보세요.",
+        target: "#sample-download-btn",
+      },
+      {
+        id: "file-upload",
+        title: "2단계: 파일 업로드",
+        content: "다운로드한 샘플 파일을 수정한 후 이 영역에 드래그하여 업로드하세요.",
+        target: "#excel-uploader",
+      },
+      {
+        id: "form-edit",
+        title: "3단계: 콘텐츠 편집",
+        content: "업로드 완료 후 편집 탭에서 호텔 정보를 세부적으로 수정할 수 있습니다.",
+        target: "#edit-tab",
+      },
+    ];
+    startOnboarding(steps);
+  }, [startOnboarding]);
+
+  // 첫 방문 시 온보딩 자동 시작
+  useEffect(() => {
+    if (!isCompleted && !uploadedData) {
+      const timer = setTimeout(() => {
+        handleStartOnboarding();
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [isCompleted, uploadedData, handleStartOnboarding]);
 
   return (
     <AuthGuard>
@@ -63,24 +105,36 @@ export default function EditorPage() {
         <div className="mb-8">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold text-foreground mb-2">호텔 웹사이트 에디터</h1>
+              <div className="flex items-center gap-2 mb-2">
+                <h1 className="text-3xl font-bold text-foreground">호텔 웹사이트 에디터</h1>
+                <HelpTooltip
+                  content="Excel 파일을 업로드하여 호텔 웹사이트를 빠르게 생성하고 실시간으로 편집할 수 있습니다."
+                  variant="info"
+                />
+              </div>
               <p className="text-muted-foreground">
                 Excel 파일을 업로드하고 콘텐츠를 편집하여 호텔 웹사이트를 관리하세요
               </p>
             </div>
-            <div className="flex gap-2">
-              <Badge variant="outline" className="text-xs">
-                <FileSpreadsheet className="w-3 h-3 mr-1" />
-                Excel 업로드
-              </Badge>
-              <Badge variant="outline" className="text-xs">
-                <Edit className="w-3 h-3 mr-1" />
-                콘텐츠 편집
-              </Badge>
-              <Badge variant="outline" className="text-xs">
-                <Eye className="w-3 h-3 mr-1" />
-                실시간 프리뷰
-              </Badge>
+            <div className="flex items-center gap-2">
+              <div className="flex gap-2">
+                <Badge variant="outline" className="text-xs">
+                  <FileSpreadsheet className="w-3 h-3 mr-1" />
+                  Excel 업로드
+                </Badge>
+                <Badge variant="outline" className="text-xs">
+                  <Edit className="w-3 h-3 mr-1" />
+                  콘텐츠 편집
+                </Badge>
+                <Badge variant="outline" className="text-xs">
+                  <Eye className="w-3 h-3 mr-1" />
+                  실시간 프리뷰
+                </Badge>
+              </div>
+              <Button variant="outline" size="sm" onClick={handleStartOnboarding} className="flex items-center gap-2">
+                <Play className="w-4 h-4" />
+                가이드 시작
+              </Button>
             </div>
           </div>
         </div>
@@ -92,7 +146,7 @@ export default function EditorPage() {
               <Upload className="w-4 h-4" />
               Excel 업로드
             </TabsTrigger>
-            <TabsTrigger value="edit" className="flex items-center gap-2" disabled={!uploadedData}>
+            <TabsTrigger value="edit" className="flex items-center gap-2" disabled={!uploadedData} id="edit-tab">
               <Edit className="w-4 h-4" />
               콘텐츠 편집
               {!uploadedData && (
@@ -112,13 +166,19 @@ export default function EditorPage() {
                     <CardTitle className="flex items-center gap-2">
                       <FileSpreadsheet className="w-5 h-5 text-primary" />
                       Excel 파일 업로드
+                      <HelpTooltip
+                        content="호텔 정보가 포함된 Excel 파일을 업로드하면 자동으로 웹사이트 콘텐츠가 생성됩니다. 먼저 샘플 파일을 다운로드하여 구조를 확인해보세요."
+                        variant="help"
+                      />
                     </CardTitle>
                     <CardDescription>
                       호텔 정보가 담긴 Excel 파일을 업로드하여 웹사이트 콘텐츠를 자동으로 생성하세요.
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <ExcelUploader onUploadSuccess={handleUploadSuccess} onUploadError={handleUploadError} />
+                    <div id="excel-uploader">
+                      <ExcelUploader onUploadSuccess={handleUploadSuccess} onUploadError={handleUploadError} />
+                    </div>
                   </CardContent>
                 </Card>
 
@@ -162,36 +222,84 @@ export default function EditorPage() {
 
               {/* 오른쪽: 가이드 섹션 */}
               <div className="space-y-6">
-                <Card className="border-blue-200 bg-blue-50">
-                  <CardHeader>
-                    <CardTitle className="text-blue-800 text-lg">💡 사용 가이드</CardTitle>
-                  </CardHeader>
-                  <CardContent className="text-blue-700 space-y-3">
-                    <div className="space-y-2">
-                      <p className="font-medium">1. Excel 파일 준비</p>
-                      <p className="text-sm">호텔 정보가 담긴 .xlsx 파일을 준비하세요 (최대 10MB)</p>
-                    </div>
-                    <div className="space-y-2">
-                      <p className="font-medium">2. 파일 업로드</p>
-                      <p className="text-sm">드래그 앤 드롭 또는 클릭하여 파일을 업로드하세요</p>
-                    </div>
-                    <div className="space-y-2">
-                      <p className="font-medium">3. 콘텐츠 편집</p>
-                      <p className="text-sm">업로드 완료 후 편집 탭에서 세부 내용을 수정하세요</p>
-                    </div>
-                    <div className="space-y-2">
-                      <p className="font-medium">4. 실시간 확인</p>
-                      <p className="text-sm">편집한 내용이 실시간으로 프리뷰에 반영됩니다</p>
-                    </div>
-                  </CardContent>
-                </Card>
+                {/* 샘플 파일 다운로드 가이드 */}
+                <GuideCard
+                  title="시작하기"
+                  description="샘플 파일을 다운로드하여 호텔 데이터 구조를 확인하세요"
+                  icon={<Download className="w-5 h-5" />}
+                  variant="info"
+                  actions={[
+                    {
+                      label: "샘플 파일 다운로드",
+                      href: "/sample/hotel-template.xlsx",
+                      download: true,
+                      variant: "default",
+                      icon: <FileSpreadsheet className="w-4 h-4" />,
+                    },
+                  ]}
+                />
+                {/* 온보딩을 위한 숨겨진 버튼 */}
+                <div className="hidden">
+                  <Button id="sample-download-btn" asChild>
+                    <a href="/sample/hotel-template.xlsx" download>
+                      샘플 다운로드
+                    </a>
+                  </Button>
+                </div>
+
+                {/* 사용 가이드 */}
+                <GuideCard
+                  title="사용 가이드"
+                  description="단계별로 따라하며 호텔 웹사이트를 만들어보세요"
+                  icon={<BookOpen className="w-5 h-5" />}
+                  steps={[
+                    {
+                      title: "샘플 파일 다운로드",
+                      description: "호텔 정보 구조를 확인하고 데이터를 준비하세요",
+                      completed: false,
+                    },
+                    {
+                      title: "Excel 파일 업로드",
+                      description: "드래그 앤 드롭으로 파일을 업로드하세요",
+                      completed: !!uploadedData,
+                    },
+                    {
+                      title: "콘텐츠 편집 및 프리뷰",
+                      description: "실시간으로 변경사항을 확인하며 편집하세요",
+                      completed: !!uploadedData,
+                    },
+                  ]}
+                  actions={[
+                    {
+                      label: "가이드 시작",
+                      onClick: handleStartOnboarding,
+                      variant: "outline",
+                      icon: <Play className="w-4 h-4" />,
+                    },
+                  ]}
+                />
               </div>
             </div>
           </TabsContent>
 
           <TabsContent value="edit" className="space-y-6">
             {uploadedData ? (
-              <HotelContentForm initialData={uploadedData} onSave={handleFormSave} onPreview={handleFormPreview} />
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 h-[calc(100vh-200px)]">
+                {/* 왼쪽: 편집 폼 */}
+                <div className="overflow-auto">
+                  <HotelContentForm initialData={uploadedData} onSave={handleFormSave} onPreview={handleFormPreview} />
+                </div>
+
+                {/* 오른쪽: 실시간 프리뷰 */}
+                <div className="hidden xl:block">
+                  <PreviewFrame
+                    data={uploadedData}
+                    hotelId="preview-hotel"
+                    template={currentTemplate}
+                    onTemplateChange={setCurrentTemplate}
+                  />
+                </div>
+              </div>
             ) : (
               <Card>
                 <CardContent className="py-12">
@@ -210,6 +318,15 @@ export default function EditorPage() {
           </TabsContent>
         </Tabs>
       </div>
+      <OnboardingOverlay />
     </AuthGuard>
+  );
+}
+
+export default function EditorPage() {
+  return (
+    <OnboardingProvider>
+      <EditorPageContent />
+    </OnboardingProvider>
   );
 }

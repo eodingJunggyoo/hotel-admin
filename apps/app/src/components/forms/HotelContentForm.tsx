@@ -140,11 +140,11 @@ export function HotelContentForm({ initialData, onSave, onPreview, isLoading = f
             </TabsList>
 
             <TabsContent value="main" className="mt-6">
-              <MainSectionForm />
+              <MainSectionForm control={form.control} />
             </TabsContent>
 
             <TabsContent value="rooms" className="mt-6">
-              <RoomsSectionForm />
+              <RoomsSectionForm control={form.control} />
             </TabsContent>
           </Tabs>
         </form>
